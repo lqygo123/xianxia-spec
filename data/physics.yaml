@@ -2,7 +2,7 @@
 # 所有推导脚本均从本文件读取参数，严禁在代码中硬编码魔法数字。
 
 meta:
-  version: "0.1.0"
+  version: "1.1.0"
   scope: "mortal_realm_v1"
   style: "low_magic_realistic"
 
@@ -42,9 +42,12 @@ laws:
     output_purity: 0.55
 
   tribulation:
-    # 天劫公式: E_trib = k_trib * E_body * (1 + c_eta * (1 - eta_body)) * (1 + c_k * K)
+    # 天劫公式: E_trib = k_trib * E_body * (1 + c_eta * (1 - eta_body)) * max(merit_floor, 1 + c_k * K)
+    # 仅针对“活性逆熵奇点”（运行态意识闭环或自主聚灵结构），死物（灵石/普通丹药）不招劫
+    requires_active_negentropic_agent: true
     impurity_multiplier_c_eta: 3.0
     karma_multiplier_c_k: 1.0
+    merit_discount_floor: 0.70   # 功德 (K < 0) 最多减免 30% 天劫，不可归零
     # 各相变节点基础天劫系数
     base_k_by_transition:
       foundation: 0.00          # 筑基无天劫
@@ -59,11 +62,23 @@ laws:
     zero_sum_conserved: true
 
   spirit_sense:
-    # 神识与弱轮回边界：仅元婴及以上支持离体自持（出窍/夺舍）
-    reincarnation_mode: "weak_no_afterlife"
+    # 神识（二分：带宽 C_bw + 稳态 C_stab）与信息涡旋弱轮回模型
+    reincarnation_mode: "weak_vortex_non_conserved"
     min_self_sustaining_realm: "nascent_soul"
-    possession_stability_penalty: 0.25   # 夺舍导致目标肉身稳定度 S 永久折损下限
-    possession_karma_debt: 1.50          # 夺舍直接附加的因果债务 K
+    no_lossless_cloning: true            # 活性意识不可无损克隆（分身/化身必永久折损主体 C_bw 与 C_stab）
+    divination_backlash_enabled: true    # 天机推演受混沌发散与观测反作用约束
+    possession_stability_penalty: 0.25   # 夺舍导致目标肉身稳定度 S_body 永久折损下限
+    possession_karma_debt: 1.50          # 夺舍直接附加的业力债务 K
+
+  binding:
+    # 关系与绑定原语：频谱签名（认主/祭炼）对阻抗匹配 mu 的调制极值
+    owner_signature_mu: 0.95
+    stranger_rejection_mu: 0.10
+
+  transduction:
+    # 定律六：换能与信息调制律（E_work = eta_work * E，受热力学与算法精度上限约束）
+    eta_work_min: 0.15                   # 粗劣/残缺术式最低换能效率
+    eta_work_max: 0.85                   # 人界极致功法/术式理论换能上限（受定律二耗散约束）
 
 # 境界观测刻度（严格满足 E = rho * V）
 cultivation_realms:

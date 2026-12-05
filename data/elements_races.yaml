@@ -148,7 +148,47 @@ spirit_roots:
     extra_impurity: 0.22
     share_among_cultivators: 0.30
 
-# 6. 种族内秉物理常数（V1 人界）
+# 6. 灵气相容性（阻抗匹配 mu）与功法术式信息参数
+impedance_matching:
+  - id: "matched_same_element"
+    name: "同属性高度匹配"
+    mu: 0.92
+  - id: "neutral_or_generating"
+    name: "无属性灵石/相生灵源"
+    mu: 0.78
+  - id: "overcoming_element"
+    name: "跨相克属性强行吸纳"
+    mu: 0.38
+  - id: "raw_yao_core"
+    name: "直接吞服异种妖丹"
+    mu: 0.25
+  - id: "hostile_cultivator_qi"
+    name: "强行抽吸死敌灵力"
+    mu: 0.15
+
+art_and_spell_tiers:
+  - id: "crude"
+    name: "粗劣/残篇"
+    eta_work: 0.28
+    alpha_modifier: 1.15
+    sense_cost_mult: 0.80
+  - id: "standard"
+    name: "常规/制式"
+    eta_work: 0.48
+    alpha_modifier: 1.00
+    sense_cost_mult: 1.00
+  - id: "refined"
+    name: "精妙/真传"
+    eta_work: 0.68
+    alpha_modifier: 0.85
+    sense_cost_mult: 1.40
+  - id: "apex"
+    name: "极致/镇宗"
+    eta_work: 0.82
+    alpha_modifier: 0.72
+    sense_cost_mult: 2.00
+
+# 7. 种族内秉物理常数（V1 人界）
 races:
   human:
     name: "人族"

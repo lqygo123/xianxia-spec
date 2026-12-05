@@ -108,7 +108,27 @@ def verify_and_report() -> None:
             f"| 吸收增益={r['gain']:.2f} | 有效纯度={eff_purity:.2f} | 筑基势垒倍率={barrier_mult:.2f}x"
         )
 
-    print("\n[PASS] 第 1 层所有属性平衡、本源成本、时空红线与灵根分布断言全部通过。")
+    print("\n=== 6. 阻抗匹配与功法术式换能推演（以 100 Q 原始投入计） ===")
+    eta_min = phys["laws"]["transduction"]["eta_work_min"]
+    eta_max = phys["laws"]["transduction"]["eta_work_max"]
+
+    for im in l1["impedance_matching"]:
+        mu = im["mu"]
+        assert 0.0 < mu <= 1.0, f"阻抗匹配系数越界: {im['name']} mu={mu}"
+        print(f"  [吸纳] {im['name']:<14} | 有效入体={100*mu:>5.1f} Q | 失配反噬噪声={100*(1-mu):>5.1f} Q")
+
+    prev_eta_w = 0.0
+    for art in l1["art_and_spell_tiers"]:
+        ew = art["eta_work"]
+        assert eta_min <= ew <= eta_max, f"功法换能效率超出第0层物理边界 [{eta_min}, {eta_max}]: {art['name']}"
+        assert ew > prev_eta_w, f"功法换能效率未单调递增: {art['name']}"
+        prev_eta_w = ew
+        print(
+            f"  [施法] {art['name']:<10} | 有效做功={100*ew:>5.1f} Q | 耗散废热={100*(1-ew):>5.1f} Q "
+            f"| 提纯损耗修正={art['alpha_modifier']:.2f}x | 神识算力需求={art['sense_cost_mult']:.1f}x"
+        )
+
+    print("\n[PASS] 第 1 层所有属性平衡、本源成本、时空红线、灵根分布与换能/阻抗断言全部通过。")
 
 
 if __name__ == "__main__":

@@ -137,14 +137,16 @@ def verify_and_report(data: dict) -> None:
             time_str = f"{days:.1f} 天"
         print(f"{r['name']:<8} {e_max:<14.0f} {time_str}")
 
-    # 4. 天道渡劫能量与因果清算推演
+    # 4. 天道渡劫能量与功德/业力清算推演
     trib = data["laws"]["tribulation"]
     c_eta = trib["impurity_multiplier_c_eta"]
     c_k = trib["karma_multiplier_c_k"]
+    merit_floor = trib["merit_discount_floor"]
     k_map = trib["base_k_by_transition"]
+    assert 0.5 <= merit_floor < 1.0, "功德天劫减免下限不合理（不可归零）"
 
-    print("\n=== 4. 相变天劫能量推演（清白 K=0 vs 负因果 K=1.0） ===")
-    print(f"{'破境节点':<12} {'基础系数':<10} {'清白渡劫(Q)':<16} {'负因果K=1(Q)':<16} {'清白渡劫TNT当量'}")
+    print("\n=== 4. 相变天劫能量推演（功德 K=-1 vs 清白 K=0 vs 业力 K=1） ===")
+    print(f"{'破境节点':<12} {'基础系数':<10} {'功德下限(Q)':<15} {'清白渡劫(Q)':<15} {'业力K=1(Q)':<15} {'清白TNT当量'}")
     transitions = [
         ("结丹（筑基→金丹）", "golden_core", realms[1]),
         ("结婴（金丹→元婴）", "nascent_soul", realms[2]),
@@ -155,18 +157,34 @@ def verify_and_report(data: dict) -> None:
         e_body = prev_realm["rho_max_q_per_cm3"] * prev_realm["volume_cm3"]
         eta_body = prev_realm["typical_purity"]
         k_base = k_map[key]
-        e_clean = k_base * e_body * (1.0 + c_eta * (1.0 - eta_body)) * (1.0 + c_k * 0.0)
-        e_karma = k_base * e_body * (1.0 + c_eta * (1.0 - eta_body)) * (1.0 + c_k * 1.0)
+        base_with_imp = k_base * e_body * (1.0 + c_eta * (1.0 - eta_body))
+        e_merit = base_with_imp * max(merit_floor, 1.0 + c_k * (-1.0))
+        e_clean = base_with_imp * max(merit_floor, 1.0 + c_k * 0.0)
+        e_karma = base_with_imp * max(merit_floor, 1.0 + c_k * 1.0)
         tnt_kg = e_clean * tnt_kg_per_q
         tnt_str = f"{tnt_kg / 1000:.2f} 吨" if tnt_kg >= 1000 else f"{tnt_kg:.2f} kg"
-        print(f"{label:<12} {k_base:<10.2f} {e_clean:<16.0f} {e_karma:<16.0f} {tnt_str}")
+        print(f"{label:<12} {k_base:<10.2f} {e_merit:<15.0f} {e_clean:<15.0f} {e_karma:<15.0f} {tnt_str}")
 
-    # 断言 5：气运硬约束校验
+    # 断言 5：气运、换能、不可克隆、天劫活性对象与绑定原语硬约束校验
     luck = data["laws"]["luck"]
     assert 0.0 < luck["max_probability_shift"] <= 0.15, "气运概率偏置超出写实克制上限 (0.15)"
     assert luck["zero_sum_conserved"] is True, "气运必须满足全域零和守恒"
 
-    print("\n[PASS] 第 0 层所有物理连续性、阈值边界、热力学无套利与稳态控制断言全部通过。")
+    trans = data["laws"]["transduction"]
+    assert 0.0 < trans["eta_work_min"] < trans["eta_work_max"] < 1.0, (
+        "换能效率必须严格满足 0 < min < max < 1（遵守定律二耗散律）"
+    )
+
+    assert data["laws"]["spirit_sense"]["no_lossless_cloning"] is True, "必须启用活性意识不可无损克隆律"
+    assert data["laws"]["tribulation"]["requires_active_negentropic_agent"] is True, (
+        "天劫必须仅观测活性逆熵奇点，避免死物灵石招劫"
+    )
+    bind = data["laws"]["binding"]
+    assert 0.0 < bind["stranger_rejection_mu"] < bind["owner_signature_mu"] <= 1.0, (
+        "认主签名阻抗匹配极值不合法"
+    )
+
+    print("\n[PASS] 第 0 层 v1.0 所有物理连续性、阈值边界、热力学无套利、信息不可克隆与稳态控制断言全部通过。")
 
 
 if __name__ == "__main__":
