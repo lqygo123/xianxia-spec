@@ -1,239 +1,220 @@
-# 第 1 层：属性偏置、五行转化矩阵、异种灵气、灵根与种族内秉参数（单一数据源）
+# 第 1 层：物性常数与耦合关系（v1.1 极简本质版｜单一数据源）
+# 原则：剔除无下游方程引用的网游数值倍率表；仅保留被第 2–5 层直接调用的客观物理参数。
+# 结构：1. 灵能耦合通道与转化  2. 硬件承载与生命形态  3. 吸收耦合与功法换能  4. 时空操作成本
 
 meta:
-  version: "0.1.0"
+  version: "1.2.0"
   depends_on: "physics.yaml"
+  scope: "objective_constitutive_properties_minimal"
 
-# 1. 五行属性物理偏置（五项几何均值约束在 [0.95, 1.05]，保证零和权衡、无绝对最强属性）
+# ==============================================================================
+# 板块一：灵能耦合通道与转化（对应第 0 层定律零、频谱 rho_vec 与纯度 eta）
+# ==============================================================================
+
+# 1.1 五行本质：灵能向现实物理世界做功的 5 个主要物理耦合通道（不设网游五维倍率面板）
 five_elements:
   metal:
     name: "金"
-    rho_penetration: 1.30
-    burst_power: 1.10
-    stability_defense: 0.95
-    conversion_purity: 0.85
-    storage_fluidity: 0.85
+    physical_channel: "晶格键能与高局部剪切压强（金属/硬质凝聚态）"
   wood:
     name: "木"
-    rho_penetration: 0.90
-    burst_power: 0.75
-    stability_defense: 1.10
-    conversion_purity: 1.30
-    storage_fluidity: 1.05
+    physical_channel: "有机大分子合成与生物负熵修复（慢反应高有序）"
   water:
     name: "水"
-    rho_penetration: 0.85
-    burst_power: 0.85
-    stability_defense: 0.95
-    conversion_purity: 1.10
-    storage_fluidity: 1.30
+    physical_channel: "流体相变、氢键与动量/质量输运（高流动性）"
   fire:
     name: "火"
-    rho_penetration: 1.10
-    burst_power: 1.35
-    stability_defense: 0.75
-    conversion_purity: 0.85
-    storage_fluidity: 1.00
+    physical_channel: "分子热运动与剧烈放热反应（高瞬时热功率、易扩散）"
   earth:
     name: "土"
-    rho_penetration: 0.95
-    burst_power: 0.75
-    stability_defense: 1.35
-    conversion_purity: 0.95
-    storage_fluidity: 1.10
+    physical_channel: "重质凝聚态结构与引力/机械承压稳定（大惯性高稳态）"
 
-# 五行相生相克转化保留效率矩阵（行 -> 列）
+# 跨通道转化保留效率矩阵（第 2/3 层灵脉转化、功法相生相克损耗调用）
+# 损耗部分 (1 - kappa) * E 严格守恒转化为宏观废热 + 退化杂灵气/环境浊气
 element_conversion_matrix:
-  same: 1.00          # 同属性
-  generating: 0.85    # 相生：金->水->木->火->土->金
-  reverse_gen: 0.65   # 逆生
-  overcoming: 0.40    # 相克：金->木->土->水->火->金
-  reverse_over: 0.30  # 反克
-
+  same: 1.00          # 同通道无跨相损耗
+  generating: 0.85    # 顺向相生：金->水->木->火->土->金
+  reverse_gen: 0.65   # 逆向反哺
+  overcoming: 0.40    # 顺向相克：金->木->土->水->火->金
+  reverse_over: 0.30  # 逆向反克
+  loss_sink: "thermal_heat_and_degraded_impure_qi"
   generating_cycle: ["metal", "water", "wood", "fire", "earth"]
   overcoming_cycle: ["metal", "wood", "earth", "water", "fire"]
 
-# 2. 变异属性（双五行耦合极化态）
+# 1.2 多通道高能耦合极化（开放规则与典型实例；脱离极端地质/气候会自发弛豫回基础通道，具体自然占比归第 2 层决定）
 variant_elements:
   thunder:
     name: "雷"
     parents: ["metal", "fire"]
-    rho_penetration: 1.35
-    burst_power: 1.50
-    stability_defense: 0.65
-    conversion_purity: 0.75
-    storage_fluidity: 0.95
-    natural_abundance_ratio: 0.05
+    physical_channel: "高能电离与瞬态电磁击穿通道"
+    requires_extreme_environment: true
   ice:
     name: "冰"
     parents: ["water", "metal"]
-    rho_penetration: 1.20
-    burst_power: 0.95
-    stability_defense: 1.25
-    conversion_purity: 0.95
-    storage_fluidity: 0.75
-    natural_abundance_ratio: 0.08
+    physical_channel: "低温潜热抽取与晶格冻结通道"
+    requires_extreme_environment: true
   wind:
     name: "风"
     parents: ["wood", "metal"]
-    rho_penetration: 1.15
-    burst_power: 1.15
-    stability_defense: 0.75
-    conversion_purity: 0.95
-    storage_fluidity: 1.15
-    natural_abundance_ratio: 0.10
+    physical_channel: "高速流体剪切与气动动量通道"
+    requires_extreme_environment: true
+  light:
+    name: "光"
+    parents: ["fire", "metal"]
+    physical_channel: "高频电磁辐射与光子动量通道"
+    requires_extreme_environment: true
+  magnetism:
+    name: "磁"
+    parents: ["metal", "earth"]
+    physical_channel: "长程电磁场与磁化耦合通道"
+    requires_extreme_environment: true
 
-# 3. 异种灵气谱系（高熵/偏置变体）
+# 1.3 无相本源态（剥离通道偏置的高纯对称态；低阶强修能耗高，化神/灵界自然收敛）
+origin_dao:
+  min_purity: 0.96
+  target_purity: 0.98
+
+# 1.4 异种高熵灵气谱系（不新增守恒律；仅保留基准纯度 eta_0 与第 0 层冲击靶标，剔除经验倍率）
 exotic_qi:
   orthodox:
     name: "正统灵气"
-    burst_power_mult: 1.00
-    baseline_purity: 0.68
-    lifespan_stability_mult: 1.00
-    karma_per_1000q: 0.00
+    baseline_purity: 0.68           # 锚定第 0 层下品灵石基准纯度
+    impurity_nature: "low_activity_ambient"
+    primary_wear_target: "minimal"
+    karma_coupling_mode: "none"
   demonic_sha:
     name: "阴煞/魔气"
-    burst_power_mult: 1.35
-    baseline_purity: 0.40
-    lifespan_stability_mult: 0.75
-    karma_per_1000q: 0.02
+    baseline_purity: 0.40           # 低于荒野纯度(0.45)，高活性侵蚀熵
+    impurity_nature: "corrosive_physical_entropy"
+    primary_wear_target: "S_body_and_S_chan"
+    karma_coupling_mode: "production_dependent"
   incense_wish:
     name: "香火/愿力"
-    burst_power_mult: 0.85
-    baseline_purity: 0.35
-    lifespan_stability_mult: 0.90
-    karma_per_1000q: 0.15
+    baseline_purity: 0.35           # 群体情绪信息杂波
+    impurity_nature: "collective_emotion_noise"
+    primary_wear_target: "C_stab_and_Edge"
+    karma_coupling_mode: "oath_edge_bound"
 
-# 4. 本源与时空操作门槛
-origin_and_spacetime:
-  origin_dao:
-    min_purity: 0.96               # 无相本源态最低纯度要求
-    target_purity: 0.98
-  spatial_warp:
-    # E_warp = k_space * mass_kg * (distance_km ** distance_exponent)
-    k_space_q_per_kg_km_exp: 0.05  # 固定锚定传送阵系数
-    free_teleport_multiplier: 10.0 # 无锚点个人徒手瞬移能耗倍率
-    distance_exponent: 1.5
-    min_free_teleport_rho_q_per_cm3: 10000.0  # 元婴后期/化神门槛
-  temporal_dilation:
-    time_reversal_allowed_in_mortal_realm: false
-    inter_plane_baseline_time_ratio: 1.0   # 主位面间基准时间流速 1:1，防止跨界功率套利
-    # P_time (Q/day) = k_time * ((tau - 1)^2) * volume_m3
-    k_time_q_per_day_per_m3: 500.0
+# ==============================================================================
+# 板块二：硬件承载与生命形态（对应第 0 层载体硬件 S_core / S_chan / S_body）
+# ==============================================================================
 
-# 5. 灵根共振天线模型
-spirit_roots:
-  - count: 1
-    name: "单灵根（天灵根）"
-    gain: 1.00
-    extra_impurity: 0.00
-    share_among_cultivators: 0.01
-  - count: 2
-    name: "双灵根（真灵根）"
-    gain: 0.65
-    extra_impurity: 0.05
-    share_among_cultivators: 0.09
-  - count: 3
-    name: "三灵根"
-    gain: 0.40
-    extra_impurity: 0.10
-    share_among_cultivators: 0.25
-  - count: 4
-    name: "四灵根（伪灵根）"
-    gain: 0.22
-    extra_impurity: 0.16
-    share_among_cultivators: 0.35
-  - count: 5
-    name: "五灵根（杂灵根）"
-    gain: 0.12
-    extra_impurity: 0.22
-    share_among_cultivators: 0.30
+# 2.1 非生物灵材硬件承载刻度（器胚、符纸、阵基的局部强度极限）
+# 遵循局部击穿铁律：堆体积不提高 rho_max 与 J_max，不能越阶；仅大型并联阵法可降压分流
+# 孕育机制：普通矿物/妖骨在高 rho_env 灵脉中经漫长地质退火（定律二不可压缩时间）缓慢晶格重构而成
+material_physics:
+  local_breakdown_prevents_volume_bypass: true
+  genesis_requires_high_rho_and_annealing_time: true
+  reference_injection_area_cm2: 10.0
 
-# 6. 灵气相容性（阻抗匹配 mu）与功法术式信息参数
-impedance_matching:
-  - id: "matched_same_element"
-    name: "同属性高度匹配"
-    mu: 0.92
-  - id: "neutral_or_generating"
-    name: "无属性灵石/相生灵源"
-    mu: 0.78
-  - id: "overcoming_element"
-    name: "跨相克属性强行吸纳"
-    mu: 0.38
-  - id: "raw_yao_core"
-    name: "直接吞服异种妖丹"
-    mu: 0.25
-  - id: "hostile_cultivator_qi"
-    name: "强行抽吸死敌灵力"
-    mu: 0.15
-
-art_and_spell_tiers:
-  - id: "crude"
-    name: "粗劣/残篇"
-    eta_work: 0.28
-    alpha_modifier: 1.15
-    sense_cost_mult: 0.80
-  - id: "standard"
-    name: "常规/制式"
-    eta_work: 0.48
-    alpha_modifier: 1.00
-    sense_cost_mult: 1.00
-  - id: "refined"
-    name: "精妙/真传"
-    eta_work: 0.68
-    alpha_modifier: 0.85
-    sense_cost_mult: 1.40
-  - id: "apex"
-    name: "极致/镇宗"
-    eta_work: 0.82
-    alpha_modifier: 0.72
-    sense_cost_mult: 2.00
-
-# 6.5 非生物灵材硬件承载刻度（器胚、符纸与阵基的客观物理上限）
 spirit_materials:
-  - id: "mortal_matter"
-    name: "凡铁/普通土木"
+  - id: "tier1_qi_refining"
+    name: "凡铁/百炼精钢/灵竹"
+    tier_label: "一阶（炼气）"
+    matched_realm_id: "qi_refining"
     rho_max_q_per_cm3: 1.0
-    p_max_q_per_s_per_kg: 25.0
-    typical_mu: 0.25
+    j_max_q_per_s_per_cm2: 2.5
+    typical_mu: 0.45
     realm_tier: "mortal"
-  - id: "spirit_iron"
-    name: "灵铁/灵木/基础灵玉"
-    rho_max_q_per_cm3: 100.0
-    p_max_q_per_s_per_kg: 500.0
+  - id: "tier2_foundation"
+    name: "灵铁/百年灵木/基础灵玉"
+    tier_label: "二阶（筑基）"
+    matched_realm_id: "foundation"
+    rho_max_q_per_cm3: 20.0
+    j_max_q_per_s_per_cm2: 40.0
     typical_mu: 0.65
     realm_tier: "mortal"
-  - id: "profound_crystal"
+  - id: "tier3_golden_core"
     name: "玄铁/千年灵玉/结丹妖骨"
-    rho_max_q_per_cm3: 10000.0
-    p_max_q_per_s_per_kg: 10000.0
-    typical_mu: 0.82
+    tier_label: "三阶（金丹）"
+    matched_realm_id: "golden_core"
+    rho_max_q_per_cm3: 4000.0
+    j_max_q_per_s_per_cm2: 800.0
+    typical_mu: 0.78
     realm_tier: "mortal"
-  - id: "void_marrow"
-    name: "秘银精金/虚空晶/化神灵材"
+  - id: "tier4_nascent_soul"
+    name: "秘银精金/寒髓晶/元婴妖骨"
+    tier_label: "四阶（元婴）"
+    matched_realm_id: "nascent_soul"
+    rho_max_q_per_cm3: 50000.0
+    j_max_q_per_s_per_cm2: 15000.0
+    typical_mu: 0.86
+    realm_tier: "mortal"
+  - id: "tier5_deity_transformation"
+    name: "虚空晶/星辰精金/化神灵材"
+    tier_label: "五阶（化神）"
+    matched_realm_id: "deity_transformation"
     rho_max_q_per_cm3: 1000000.0
-    p_max_q_per_s_per_kg: 3000000.0
-    typical_mu: 0.92
+    j_max_q_per_s_per_cm2: 300000.0
+    typical_mu: 0.91
     realm_tier: "mortal"
-  - id: "spirit_realm_apex"
-    name: "灵界仙金/大乘本源神料"
+  - id: "tier6_void_refining"
+    name: "太虚空金/灵界玄晶/炼虚妖骨"
+    tier_label: "六阶（炼虚）"
+    matched_realm_id: "void_refining"
+    rho_max_q_per_cm3: 2000000.0
+    j_max_q_per_s_per_cm2: 6000000.0
+    typical_mu: 0.94
+    realm_tier: "spirit"
+  - id: "tier7_body_integration"
+    name: "太乙仙金/万年灵髓/合体神骨"
+    tier_label: "七阶（合体）"
+    matched_realm_id: "body_integration"
+    rho_max_q_per_cm3: 5000000.0
+    j_max_q_per_s_per_cm2: 150000000.0
+    typical_mu: 0.96
+    realm_tier: "spirit"
+  - id: "tier8_mahayana"
+    name: "本源神金/大乘极品神料"
+    tier_label: "八阶（大乘）"
+    matched_realm_id: "mahayana"
     rho_max_q_per_cm3: 20000000.0
-    p_max_q_per_s_per_kg: 30000000000.0
-    typical_mu: 0.97
+    j_max_q_per_s_per_cm2: 3000000000.0
+    typical_mu: 0.98
     realm_tier: "spirit"
 
-# 7. 种族内秉物理常数
+# 2.2 生物硬件向量（5 维正交）与频谱天线模型（灵根）
+# 无灵根 = 经脉共振增益低于热噪声起振阈值 G_min（非缺失某器官）
+# 1-5 灵根占比由宽谱碳基生物体 5 通道独立耦合概率 p=0.76 的截断二项分布 Binomial(5, p | k>=1) 自然推导
+spirit_root_model:
+  hardware_dimensions: ["spectral_antenna_G", "channel_capacity_S_chan", "vitality_base_S_body", "sense_bandwidth_C_bw", "mind_stability_C_stab"]
+  mortal_rootless_mechanism: "gain_below_thermal_noise_threshold"
+  channel_coupling_prob_p: 0.76
+
+spirit_roots:
+  - count: 1
+    name: "单灵根（窄带高增益）"
+    gain: 1.00
+    intake_extra_impurity: 0.00
+  - count: 2
+    name: "双灵根（双频低内耗）"
+    gain: 0.65
+    intake_extra_impurity: 0.05
+  - count: 3
+    name: "三灵根（中频宽带）"
+    gain: 0.40
+    intake_extra_impurity: 0.10
+  - count: 4
+    name: "四灵根（宽带低增益）"
+    gain: 0.22
+    intake_extra_impurity: 0.16
+  - count: 5
+    name: "五灵根（全频强混叠）"
+    gain: 0.12
+    intake_extra_impurity: 0.22
+
+# 2.3 生命策略连续谱典型聚类（人/妖中位/灵；灵虫与古兽分别位于妖族中位的两端延展）
 races:
   human:
-    name: "人族"
+    name: "人族（快生高智型）"
     base_lifespan_years: 80.0
     maturity_years: 18.0
     fertility_index: 1.00
-    body_capacity_mult: 1.00       # 肉身承载上限 (rho_max, P_max) 倍率
-    sense_comprehension_mult: 1.25 # 神识带宽与悟性倍率
-    innate_qi_affinity: 0.60       # 先天灵气亲和度
+    body_capacity_mult: 1.00
+    sense_comprehension_mult: 1.25
+    innate_qi_affinity: 0.60
   yao:
-    name: "妖族"
+    name: "妖族中位（高承载长寿型）"
     base_lifespan_years: 250.0
     maturity_years: 40.0
     fertility_index: 0.25
@@ -241,7 +222,7 @@ races:
     sense_comprehension_mult: 0.70
     innate_qi_affinity: 1.20
   spirit:
-    name: "灵族（草木/金石精怪）"
+    name: "灵族（灵脉共生极低繁型）"
     base_lifespan_years: 600.0
     maturity_years: 150.0
     fertility_index: 0.03
@@ -249,9 +230,65 @@ races:
     sense_comprehension_mult: 0.90
     innate_qi_affinity: 1.80
 
-# 8. 血脉遗传边界（修仙版魏斯曼屏障）
+# 2.4 血脉遗传边界（修仙版魏斯曼屏障）
 bloodline_inheritance:
   heritable_traits: ["spirit_root_vector", "body_capacity_mult", "innate_qi_affinity"]
   non_heritable_traits: ["core_phase", "energy_storage", "compiled_art_circuits", "spirit_sense_bw"]
-  dilution_per_generation: 0.50
+  crossbreed_dilution_per_generation: 0.50   # 仅跨血统混血时按代际稀释；同血统纯血繁衍稳定遗传硬件编码
   awakening_requires_rho_or_catalyst: true
+
+# ==============================================================================
+# 板块三：吸收耦合与功法换能（对应第 0 层信息 I、算力 C_bw 与签名 Sig）
+# ==============================================================================
+
+# 3.1 外部吸纳阻抗匹配模型：mu = base_interface_mu * kappa_channel * sig_mu
+# 消除重复常数：通道系数直接复用 1.1 节 element_conversion_matrix，排异签名直接复用 physics.yaml 的 stranger_rejection_mu
+impedance_model:
+  base_interface_mu: 0.92          # 人体经脉吸纳外部灵能的基础接口耦合率（~8% 固有折损）
+  neutral_source_kappa: 0.85       # 无属性标准灵石等效通道耦合系数
+  raw_bio_imprint_sig_mu: 0.30     # 未配平异种妖丹残余生物印记的签名耦合系数
+
+# 3.2 功法与术式连续工程优化前沿的 4 个典型参考锚点（非固定四品阶，随文明技术迭代演进）
+# 严格遵守第 0 层定律二热力学底线：eta_work <= 0.85 且 alpha_modifier >= 1.00
+art_and_spell_tiers:
+  - id: "crude"
+    name: "粗劣/早期参考点"
+    eta_work: 0.28
+    alpha_modifier: 1.65
+    sense_cost_mult: 0.80
+  - id: "standard"
+    name: "常规/普及参考点"
+    eta_work: 0.48
+    alpha_modifier: 1.35
+    sense_cost_mult: 1.00
+  - id: "refined"
+    name: "精妙/优化参考点"
+    eta_work: 0.68
+    alpha_modifier: 1.18
+    sense_cost_mult: 1.40
+  - id: "apex"
+    name: "极致/前沿参考点"
+    eta_work: 0.82
+    alpha_modifier: 1.05
+    sense_cost_mult: 2.00
+
+# ==============================================================================
+# 板块四：时空操作成本（对应第 0 层 3.6 节空间泡拓扑与跨界时间 1:1 同步）
+# ==============================================================================
+
+spacetime_costs:
+  spatial_warp:
+    # E_warp = k_space * m_eff * (d_km ** 1.5) + max(0, delta_U_pot + delta_E_k) + E_barrier
+    # m_eff 必须包含随身寄生空间泡(储物袋)内全部质量；落点仅允许等体积低压流体置换（禁穿固体/护罩）
+    k_space_q_per_kg_km_exp: 0.05  # 固定锚定传送阵系数
+    free_teleport_multiplier: 10.0 # 无锚点个人徒手瞬移能耗倍率
+    distance_exponent: 1.5
+    min_free_teleport_rho_q_per_cm3: 10000.0  # 元婴后期/化神门槛
+    includes_nested_pocket_mass: true
+    disallows_solid_or_shield_telefrag: true
+  temporal_dilation:
+    time_reversal_allowed: false
+    absolute_time_freeze_reachable: false
+    inter_plane_baseline_time_ratio: 1.0   # 主位面间基准时间流速 1:1，防止跨界功率套利
+    # 对称功耗公式：P_time (Q/day) = k_time * (max(tau, 1/tau) - 1)^2 * volume_m3
+    k_time_q_per_day_per_m3: 500.0

@@ -28,7 +28,9 @@ def verify_and_report(data: dict) -> None:
     tnt_kg_per_q = data["units"]["energy"]["tnt_kg_per_q"]
     alpha = data["laws"]["purification"]["alpha"]
     mortal_max_rho = data["laws"]["ascension_threshold"]["mortal_max_stable_rho_q_per_cm3"]
+    mortal_max_e = data["laws"]["ascension_threshold"]["mortal_max_single_core_energy_q"]
     spirit_max_rho = data["laws"]["ascension_threshold"]["spirit_max_stable_rho_q_per_cm3"]
+    spirit_max_e = data["laws"]["ascension_threshold"]["spirit_max_single_core_energy_q"]
 
     realms = data["cultivation_realms"]
     stones = data["spirit_stones"]
@@ -88,13 +90,19 @@ def verify_and_report(data: dict) -> None:
         prev_r_max = r["sense_radius_max_m"]
         prev_purity = r["typical_purity"]
 
-    # 断言 2：人界最高境界(化神)与灵界最高境界(大乘)密度上限严格等于对应位面飞升阈值
+    # 断言 2：人界最高境界(化神)与灵界最高境界(大乘)密度与总能量上限严格等于对应位面飞升阈值
     huashen = next(r for r in realms if r["id"] == "deity_transformation")
     assert math.isclose(huashen["rho_max_q_per_cm3"], mortal_max_rho, rel_tol=1e-9), (
         "化神期密度上限与人界飞升阈值不一致"
     )
+    assert math.isclose(huashen["rho_max_q_per_cm3"] * huashen["volume_cm3"], mortal_max_e, rel_tol=1e-9), (
+        "化神期总能量上限与人界单体核心上限不一致"
+    )
     assert math.isclose(realms[-1]["rho_max_q_per_cm3"], spirit_max_rho, rel_tol=1e-9), (
         "大乘期密度上限与灵界飞升阈值不一致"
+    )
+    assert math.isclose(realms[-1]["rho_max_q_per_cm3"] * realms[-1]["volume_cm3"], spirit_max_e, rel_tol=1e-9), (
+        "大乘期总能量上限与灵界单体核心上限不一致"
     )
 
     print("\n=== 2. 灵石品阶与热力学纯度溢价推导 ===")
@@ -163,7 +171,10 @@ def verify_and_report(data: dict) -> None:
         ("结丹（筑基→金丹）", "golden_core", realms[1]),
         ("结婴（金丹→元婴）", "nascent_soul", realms[2]),
         ("化神（元婴→化神）", "deity_transformation", realms[3]),
-        ("飞升（化神→灵界）", "ascension", realms[4]),
+        ("飞升（化神→灵界）", "mortal_ascension", realms[4]),
+        ("合体（炼虚→合体）", "body_integration", realms[5]),
+        ("大乘（合体→大乘）", "mahayana", realms[6]),
+        ("飞升（大乘→流出）", "spirit_ascension", realms[7]),
     ]
     for label, key, prev_realm in transitions:
         e_body = prev_realm["rho_max_q_per_cm3"] * prev_realm["volume_cm3"]
@@ -195,6 +206,13 @@ def verify_and_report(data: dict) -> None:
     assert 0.0 < bind["stranger_rejection_mu"] < bind["owner_signature_mu"] <= 1.0, (
         "认主签名阻抗匹配极值不合法"
     )
+
+    # 断言 0：定律零（现实基础物理继承与局域光速上限）校验
+    bp = data["laws"]["baseline_physics"]
+    assert bp["inherits_classical_and_relativistic_physics"] is True, "必须默认继承现实基础物理学"
+    assert math.isclose(bp["speed_of_light_m_per_s"], 299792458.0, rel_tol=1e-9), "光速上限 c 不准确"
+    assert bp["local_signal_and_matter_speed_le_c"] is True, "局域传播速度必须受光速 c 约束"
+    assert bp["fundamental_constant_rewriting_allowed"] is False, "严禁改写基础物理常数"
 
     # 断言 6：空间域与位面拓扑（四参数空间泡模型）及跨位面时间同步校验
     topo = data["laws"]["spatial_topology"]
@@ -236,7 +254,7 @@ def verify_and_report(data: dict) -> None:
                     break
         print(f"{d['name']:<20} {d['source_mode']:<20} {rig:<18,.0f} {d['bg_purity_ref']:<10.2f} {max_safe}")
 
-    print("\n[PASS] 第 0 层 v1.3 所有物理连续性、阈值边界、热力学无套利、信息不可克隆、稳态控制与位面拓扑断言全部通过。")
+    print("\n[PASS] 第 0 层 v1.4 所有现实物理继承、连续性、阈值边界、热力学无套利、信息不可克隆、稳态控制与位面拓扑断言全部通过。")
 
 
 if __name__ == "__main__":

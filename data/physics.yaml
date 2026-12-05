@@ -2,7 +2,7 @@
 # 所有推导脚本均从本文件读取参数，严禁在代码中硬编码魔法数字。
 
 meta:
-  version: "1.3.0"
+  version: "1.4.0"
   scope: "mortal_and_spirit_realms_up_to_mahayana"
   style: "low_magic_realistic"
 
@@ -14,6 +14,13 @@ units:
     tnt_kg_per_q: 0.002390057     # 1 kg TNT = 4184 kJ = 418.4 Q
 
 laws:
+  baseline_physics:
+    # 定律零：默认继承现实基础物理学（动量/质量守恒、电磁/热力学、空气动力学与局域光速上限 c）
+    inherits_classical_and_relativistic_physics: true
+    speed_of_light_m_per_s: 299792458.0
+    local_signal_and_matter_speed_le_c: true
+    fundamental_constant_rewriting_allowed: false
+
   purification:
     # 提纯产率公式: Y(eta1 -> eta2) = ((1 - eta2) / (1 - eta1)) ** alpha
     alpha: 0.35
@@ -30,9 +37,11 @@ laws:
     power_exponent: 3.0
 
   ascension_threshold:
-    # 人界与灵界空间承载的最大稳定凝聚密度 (Q/cm^3)，超过此值触发飞升排斥
+    # 人界与灵界空间承载的局部峰值密度上限 (Q/cm^3) 与单点逆熵核心总能量上限 (Q)
     mortal_max_stable_rho_q_per_cm3: 1000000.0
+    mortal_max_single_core_energy_q: 100000000.0
     spirit_max_stable_rho_q_per_cm3: 20000000.0
+    spirit_max_single_core_energy_q: 1000000000000.0
 
   bio_conversion:
     # 炼精化气（生物质低效兜底）：成年人日均饮食代谢约 8000 kJ = 800 Q
@@ -49,13 +58,17 @@ laws:
     impurity_multiplier_c_eta: 3.0
     karma_multiplier_c_k: 1.0
     merit_discount_floor: 0.70   # 功德 (K < 0) 最多减免 30% 天劫，不可归零
-    # 各相变节点基础天劫系数
+    # 各相变节点基础天劫系数（含人界五境与灵界三境）
     base_k_by_transition:
-      foundation: 0.00          # 筑基无天劫
-      golden_core: 0.15         # 结丹小雷劫
-      nascent_soul: 0.30        # 结婴重劫
+      foundation: 0.00           # 筑基无天劫
+      golden_core: 0.15          # 结丹小雷劫
+      nascent_soul: 0.30         # 结婴重劫
       deity_transformation: 0.50 # 化神大劫
-      ascension: 1.00           # 飞升天劫
+      mortal_ascension: 1.00     # 化神飞升灵界天劫
+      void_refining: 0.40        # 化神→炼虚（已在灵界内，相变应力回落）
+      body_integration: 0.60     # 炼虚→合体（全身灵质重构重劫）
+      mahayana: 0.80             # 合体→大乘绝巅大劫
+      spirit_ascension: 1.00     # 大乘飞升流出边界天劫
     global_calamity_enabled: true # 全界量劫（位面熵债 Omega 越过临界阈值触发全局出清）
     loose_immortal_periodic_tribulation: true # 散仙无肉身缓冲，须承受周期性天劫
 
@@ -284,30 +297,53 @@ spirit_stones:
       purity_ref: 0.99
       natural_in_mortal_realm: false
 
-# 人界环境灵气浓度参考（Q/m^3）
+# 环境灵气浓度梯度参考（人界 → 灵界统一刻度，Q/m^3）
 ambient_vein_tiers:
   - tier: 0
-    name: "凡俗荒野"
+    realm: "mortal"
+    name: "凡俗荒野/绝灵之地"
     rho_env_min: 0.0001
     rho_env_max: 0.001
     purity_ref: 0.45
   - tier: 1
+    realm: "mortal"
     name: "一阶灵脉"
     rho_env_min: 0.01
     rho_env_max: 0.1
     purity_ref: 0.60
   - tier: 2
+    realm: "mortal"
     name: "二阶灵脉"
     rho_env_min: 0.1
     rho_env_max: 1.0
     purity_ref: 0.70
   - tier: 3
+    realm: "mortal"
     name: "三阶灵脉"
     rho_env_min: 1.0
     rho_env_max: 10.0
     purity_ref: 0.80
   - tier: 4
-    name: "四阶灵脉（圣地核心）"
+    realm: "mortal_apex_or_spirit_wild"
+    name: "四阶灵脉（人界祖脉/灵界野外常态）"
     rho_env_min: 10.0
     rho_env_max: 100.0
     purity_ref: 0.88
+  - tier: 5
+    realm: "spirit"
+    name: "五阶灵脉（灵界常规主脉）"
+    rho_env_min: 100.0
+    rho_env_max: 1000.0
+    purity_ref: 0.93
+  - tier: 6
+    realm: "spirit"
+    name: "六阶灵脉（灵界高阶大脉）"
+    rho_env_min: 1000.0
+    rho_env_max: 10000.0
+    purity_ref: 0.96
+  - tier: 7
+    realm: "spirit"
+    name: "七阶灵脉（灵界顶级祖脉核心）"
+    rho_env_min: 10000.0
+    rho_env_max: 100000.0
+    purity_ref: 0.985
