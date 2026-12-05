@@ -28,6 +28,7 @@ def verify_and_report(data: dict) -> None:
     tnt_kg_per_q = data["units"]["energy"]["tnt_kg_per_q"]
     alpha = data["laws"]["purification"]["alpha"]
     mortal_max_rho = data["laws"]["ascension_threshold"]["mortal_max_stable_rho_q_per_cm3"]
+    spirit_max_rho = data["laws"]["ascension_threshold"]["spirit_max_stable_rho_q_per_cm3"]
 
     realms = data["cultivation_realms"]
     stones = data["spirit_stones"]
@@ -66,15 +67,19 @@ def verify_and_report(data: dict) -> None:
         lss_max = e_max / lower_stone_energy
         tnt_max_kg = e_max * tnt_kg_per_q
 
-        if tnt_max_kg >= 1000:
+        if tnt_max_kg >= 1_000_000_000:
+            tnt_str = f"{tnt_max_kg / 1_000_000_000:.2f} 百万吨"
+        elif tnt_max_kg >= 1_000_000:
+            tnt_str = f"{tnt_max_kg / 1_000_000:.2f} 千吨"
+        elif tnt_max_kg >= 1000:
             tnt_str = f"{tnt_max_kg / 1000:.2f} 吨"
         else:
             tnt_str = f"{tnt_max_kg:.2f} kg"
 
         print(
-            f"{r['name']:<8} {r['phase']:<16} "
-            f"{e_min:>9.0f} ~ {e_max:<10.0f} "
-            f"{lss_min:>7.1f} ~ {lss_max:<9.0f} "
+            f"{r['name']:<8} {r['phase']:<26} "
+            f"{e_min:>12.0f} ~ {e_max:<13.0f} "
+            f"{lss_min:>10.1f} ~ {lss_max:<11.0f} "
             f"{tnt_str:<16} {ratio:.1f}x"
         )
 
@@ -83,9 +88,13 @@ def verify_and_report(data: dict) -> None:
         prev_r_max = r["sense_radius_max_m"]
         prev_purity = r["typical_purity"]
 
-    # 断言 2：人界最高境界密度上限严格等于飞升阈值
-    assert math.isclose(realms[-1]["rho_max_q_per_cm3"], mortal_max_rho, rel_tol=1e-9), (
-        "人界最高境界密度上限与飞升阈值不一致"
+    # 断言 2：人界最高境界(化神)与灵界最高境界(大乘)密度上限严格等于对应位面飞升阈值
+    huashen = next(r for r in realms if r["id"] == "deity_transformation")
+    assert math.isclose(huashen["rho_max_q_per_cm3"], mortal_max_rho, rel_tol=1e-9), (
+        "化神期密度上限与人界飞升阈值不一致"
+    )
+    assert math.isclose(realms[-1]["rho_max_q_per_cm3"], spirit_max_rho, rel_tol=1e-9), (
+        "大乘期密度上限与灵界飞升阈值不一致"
     )
 
     print("\n=== 2. 灵石品阶与热力学纯度溢价推导 ===")
@@ -96,10 +105,13 @@ def verify_and_report(data: dict) -> None:
 
     for t in stones["tiers"]:
         e_stone = t["rho_q_per_cm3"] * v_stone
-        # 断言 3：自然产出判定与人界稳定密度上限一致
+        # 断言 3：自然产出判定与人界/灵界稳定密度上限一致
         expected_natural = t["rho_q_per_cm3"] <= mortal_max_rho
         assert t["natural_in_mortal_realm"] == expected_natural, (
             f"灵石 {t['name']} 自然产出标志与人界密度上限矛盾"
+        )
+        assert t["rho_q_per_cm3"] <= spirit_max_rho, (
+            f"灵石 {t['name']} 密度超出灵界空间稳定上限"
         )
 
         raw_ratio = e_stone / base_e
@@ -184,7 +196,47 @@ def verify_and_report(data: dict) -> None:
         "认主签名阻抗匹配极值不合法"
     )
 
-    print("\n[PASS] 第 0 层 v1.0 所有物理连续性、阈值边界、热力学无套利、信息不可克隆与稳态控制断言全部通过。")
+    # 断言 6：空间域与位面拓扑（四参数空间泡模型）及跨位面时间同步校验
+    topo = data["laws"]["spatial_topology"]
+    assert topo["inter_plane_time_ratio_min"] <= topo["baseline_inter_plane_time_sync"] <= topo["inter_plane_time_ratio_max"], (
+        "主位面基准时间流速比超出允许区间"
+    )
+    assert math.isclose(topo["baseline_inter_plane_time_sync"], 1.0, rel_tol=1e-9), (
+        "主位面基准时间流速必须默认为 1:1，防止跨界功率套利"
+    )
+    assert data["laws"]["vein_tide"]["time_varying_flux_enabled"] is True, "必须开启时变灵脉通量接口"
+
+    domains = {d["id"]: d for d in data["spatial_domains"]}
+    assert math.isclose(domains["mortal_realm"]["rigidity_q_per_cm3"], mortal_max_rho, rel_tol=1e-9), (
+        "人界空间刚度与飞升阈值不一致"
+    )
+    assert math.isclose(domains["spirit_realm"]["rigidity_q_per_cm3"], spirit_max_rho, rel_tol=1e-9), (
+        "灵界空间刚度与飞升阈值不一致"
+    )
+    assert domains["parallel_demonic_realm"]["rigidity_q_per_cm3"] <= spirit_max_rho, (
+        "平行魔界空间刚度超出灵界同级上限"
+    )
+
+    print("\n=== 5. 空间域与位面拓扑（四参数空间泡）校验 ===")
+    print(f"{'空间域':<22} {'本源模式':<20} {'空间刚度(Q/cm³)':<18} {'参考纯度':<10} {'可安全容纳上限'}")
+    for d in data["spatial_domains"]:
+        rig = d["rigidity_q_per_cm3"]
+        assert topo["inter_plane_time_ratio_min"] <= d["baseline_time_rate_ratio"] <= topo["inter_plane_time_ratio_max"], (
+            f"空间域 {d['name']} 基准时间流速比越界"
+        )
+        if d["source_mode"] == "parasitic_closed":
+            max_safe = "严禁活物（静态死物≤上品灵石）"
+        else:
+            # 沿境界阶梯连续推进，首个 rho_max 超出刚度的境界即触发排斥/撑爆
+            max_safe = "无"
+            for r in realms:
+                if r["rho_max_q_per_cm3"] <= rig:
+                    max_safe = r["name"]
+                else:
+                    break
+        print(f"{d['name']:<20} {d['source_mode']:<20} {rig:<18,.0f} {d['bg_purity_ref']:<10.2f} {max_safe}")
+
+    print("\n[PASS] 第 0 层 v1.3 所有物理连续性、阈值边界、热力学无套利、信息不可克隆、稳态控制与位面拓扑断言全部通过。")
 
 
 if __name__ == "__main__":

@@ -77,6 +77,11 @@ def verify_and_report() -> None:
     sw = l1["origin_and_spacetime"]["spatial_warp"]
     td = l1["origin_and_spacetime"]["temporal_dilation"]
     assert td["time_reversal_allowed_in_mortal_realm"] is False, "人界严禁允许时间倒流！"
+    assert math.isclose(
+        td["inter_plane_baseline_time_ratio"],
+        phys["laws"]["spatial_topology"]["baseline_inter_plane_time_sync"],
+        rel_tol=1e-9,
+    ), "第 1 层跨位面时间流速比与第 0 层拓扑定义不一致！"
 
     for dist_km in [100, 1000, 10000]:
         e_array = sw["k_space_q_per_kg_km_exp"] * 70.0 * (dist_km ** sw["distance_exponent"])
@@ -128,7 +133,30 @@ def verify_and_report() -> None:
             f"| 提纯损耗修正={art['alpha_modifier']:.2f}x | 神识算力需求={art['sense_cost_mult']:.1f}x"
         )
 
-    print("\n[PASS] 第 1 层所有属性平衡、本源成本、时空红线、灵根分布与换能/阻抗断言全部通过。")
+    print("\n=== 7. 非生物灵材硬件承载刻度校验 ===")
+    mortal_max_rho = phys["laws"]["ascension_threshold"]["mortal_max_stable_rho_q_per_cm3"]
+    spirit_max_rho = phys["laws"]["ascension_threshold"]["spirit_max_stable_rho_q_per_cm3"]
+    prev_m_rho = 0.0
+    prev_m_p = 0.0
+    prev_m_mu = 0.0
+    for mat in l1["spirit_materials"]:
+        rho_m = mat["rho_max_q_per_cm3"]
+        p_m = mat["p_max_q_per_s_per_kg"]
+        mu_m = mat["typical_mu"]
+        assert rho_m > prev_m_rho and p_m > prev_m_p and mu_m > prev_m_mu, (
+            f"灵材承载刻度未严格单调递增: {mat['name']}"
+        )
+        if mat["realm_tier"] == "mortal":
+            assert rho_m <= mortal_max_rho, f"人界灵材 {mat['name']} 密度承载超出人界刚度上限"
+        else:
+            assert rho_m <= spirit_max_rho, f"灵界灵材 {mat['name']} 密度承载超出灵界刚度上限"
+        prev_m_rho, prev_m_p, prev_m_mu = rho_m, p_m, mu_m
+        print(
+            f"  {mat['name']:<18} | rho_max={rho_m:>11,.0f} Q/cm³ "
+            f"| P_max={p_m:>14,.0f} Q/s·kg | mu={mu_m:.2f} | 位面={mat['realm_tier']}"
+        )
+
+    print("\n[PASS] 第 1 层所有属性平衡、本源成本、时空红线、灵根分布、换能/阻抗与灵材承载断言全部通过。")
 
 
 if __name__ == "__main__":

@@ -2,8 +2,8 @@
 # 所有推导脚本均从本文件读取参数，严禁在代码中硬编码魔法数字。
 
 meta:
-  version: "1.1.0"
-  scope: "mortal_realm_v1"
+  version: "1.3.0"
+  scope: "mortal_and_spirit_realms_up_to_mahayana"
   style: "low_magic_realistic"
 
 units:
@@ -30,8 +30,9 @@ laws:
     power_exponent: 3.0
 
   ascension_threshold:
-    # 人界空间承载的最大稳定凝聚密度 (Q/cm^3)，超过此值触发飞升排斥
+    # 人界与灵界空间承载的最大稳定凝聚密度 (Q/cm^3)，超过此值触发飞升排斥
     mortal_max_stable_rho_q_per_cm3: 1000000.0
+    spirit_max_stable_rho_q_per_cm3: 20000000.0
 
   bio_conversion:
     # 炼精化气（生物质低效兜底）：成年人日均饮食代谢约 8000 kJ = 800 Q
@@ -55,6 +56,8 @@ laws:
       nascent_soul: 0.30        # 结婴重劫
       deity_transformation: 0.50 # 化神大劫
       ascension: 1.00           # 飞升天劫
+    global_calamity_enabled: true # 全界量劫（位面熵债 Omega 越过临界阈值触发全局出清）
+    loose_immortal_periodic_tribulation: true # 散仙无肉身缓冲，须承受周期性天劫
 
   luck:
     # 气运概率偏置严格锁死上限（绝不突破物理硬上限，且全界零和守恒）
@@ -79,6 +82,61 @@ laws:
     # 定律六：换能与信息调制律（E_work = eta_work * E，受热力学与算法精度上限约束）
     eta_work_min: 0.15                   # 粗劣/残缺术式最低换能效率
     eta_work_max: 0.85                   # 人界极致功法/术式理论换能上限（受定律二耗散约束）
+
+  vein_tide:
+    # 灵脉总通量 Phi_vein(t) 允许随界外虚空潮汐与位面演化慢变（自然涌现涨潮大世与末法时代）
+    time_varying_flux_enabled: true
+
+  spatial_topology:
+    # 主位面间默认时间流速 1:1（严禁跨位面百倍时间差导致的跨界功率套利）
+    baseline_inter_plane_time_sync: 1.0
+    inter_plane_time_ratio_min: 0.8
+    inter_plane_time_ratio_max: 1.2
+
+# 空间域与位面拓扑（四参数空间泡光谱：刚度、背景频谱/纯度、本源连通性、时间流速比）
+spatial_domains:
+  - id: "storage_pouch"
+    name: "常规储物袋"
+    source_mode: "parasitic_closed"      # 寄生封闭口袋，无自生灵脉
+    rigidity_q_per_cm3: 100000.0         # 勉强容纳少量上品灵石，严禁活体高能波动
+    bg_spectrum: "inert_void"
+    bg_purity_ref: 0.50
+    baseline_time_rate_ratio: 1.0
+  - id: "low_secret_realm"
+    name: "上古小型秘境（残破）"
+    source_mode: "parasitic_decaying"    # 吃封存老本，不可逆衰减直至坍塌
+    rigidity_q_per_cm3: 5000.0           # 物理锁死：仅限筑基/金丹进入，元婴强闯即撑爆
+    bg_spectrum: "orthodox_mixed"
+    bg_purity_ref: 0.72
+    baseline_time_rate_ratio: 1.0
+  - id: "sect_grotto"
+    name: "宗门附庸洞天"
+    source_mode: "parasitic_siphon"      # 锚定母位面灵脉虹吸补给
+    rigidity_q_per_cm3: 500000.0         # 可容纳元婴与化神前期，但仍弱于母位面主壁
+    bg_spectrum: "orthodox_balanced"
+    bg_purity_ref: 0.85
+    baseline_time_rate_ratio: 1.0
+  - id: "mortal_realm"
+    name: "人界（下位主位面）"
+    source_mode: "independent_main"      # 独立界膜从界外虚空过滤泵入 Phi_vein(t)
+    rigidity_q_per_cm3: 1000000.0        # 化神上限，超限排斥飞升
+    bg_spectrum: "orthodox_balanced"
+    bg_purity_ref: 0.65
+    baseline_time_rate_ratio: 1.0
+  - id: "spirit_realm"
+    name: "灵界（上位主位面）"
+    source_mode: "independent_main"      # 邻接数十上百个人界（多对一飞升汇入）
+    rigidity_q_per_cm3: 20000000.0       # 大乘上限，超限排斥飞升
+    bg_spectrum: "orthodox_high_density"
+    bg_purity_ref: 0.88
+    baseline_time_rate_ratio: 1.0
+  - id: "parallel_demonic_realm"
+    name: "平行魔界（异质上位面）"
+    source_mode: "independent_main"      # 与灵界同级刚度，但背景频谱偏向高熵魔气/阴煞
+    rigidity_q_per_cm3: 20000000.0
+    bg_spectrum: "demonic_sha_dominant"
+    bg_purity_ref: 0.42
+    baseline_time_rate_ratio: 1.0
 
 # 境界观测刻度（严格满足 E = rho * V）
 cultivation_realms:
@@ -135,6 +193,7 @@ cultivation_realms:
     typical_purity: 0.94
 
   - id: "deity_transformation"
+    world: "mortal"
     name: "化神期"
     phase: "field_resonance"
     volume_cm3: 100.0
@@ -146,6 +205,48 @@ cultivation_realms:
     sense_radius_max_m: 300000.0
     soul_self_sustaining: true
     typical_purity: 0.975
+
+  - id: "void_refining"
+    world: "spirit"
+    name: "炼虚期"
+    phase: "folded_space_core"
+    volume_cm3: 1000.0              # 微观折叠空间扩容 10 倍
+    rho_min_q_per_cm3: 100000.0
+    rho_max_q_per_cm3: 2000000.0
+    burst_power_min_q_per_s: 3000000.0
+    burst_power_max_q_per_s: 60000000.0
+    sense_radius_min_m: 300000.0
+    sense_radius_max_m: 1500000.0
+    soul_self_sustaining: true
+    typical_purity: 0.988
+
+  - id: "body_integration"
+    world: "spirit"
+    name: "合体期"
+    phase: "full_body_spiritual_matter"
+    volume_cm3: 50000.0             # 全相灵质分布式生命体（全身 50 L）
+    rho_min_q_per_cm3: 40000.0
+    rho_max_q_per_cm3: 1000000.0
+    burst_power_min_q_per_s: 60000000.0
+    burst_power_max_q_per_s: 1500000000.0
+    sense_radius_min_m: 1500000.0
+    sense_radius_max_m: 8000000.0
+    soul_self_sustaining: true
+    typical_purity: 0.995
+
+  - id: "mahayana"
+    world: "spirit"
+    name: "大乘期"
+    phase: "polarized_apex"
+    volume_cm3: 50000.0
+    rho_min_q_per_cm3: 1000000.0
+    rho_max_q_per_cm3: 20000000.0   # 触及灵界空间刚度上限 -> 飞升
+    burst_power_min_q_per_s: 1500000000.0
+    burst_power_max_q_per_s: 30000000000.0
+    sense_radius_min_m: 8000000.0
+    sense_radius_max_m: 40000000.0
+    soul_self_sustaining: true
+    typical_purity: 0.999
 
 # 标准灵石品阶观测刻度（统一晶块体积 10 cm^3）
 spirit_stones:

@@ -117,6 +117,7 @@ origin_and_spacetime:
     min_free_teleport_rho_q_per_cm3: 10000.0  # 元婴后期/化神门槛
   temporal_dilation:
     time_reversal_allowed_in_mortal_realm: false
+    inter_plane_baseline_time_ratio: 1.0   # 主位面间基准时间流速 1:1，防止跨界功率套利
     # P_time (Q/day) = k_time * ((tau - 1)^2) * volume_m3
     k_time_q_per_day_per_m3: 500.0
 
@@ -188,7 +189,40 @@ art_and_spell_tiers:
     alpha_modifier: 0.72
     sense_cost_mult: 2.00
 
-# 7. 种族内秉物理常数（V1 人界）
+# 6.5 非生物灵材硬件承载刻度（器胚、符纸与阵基的客观物理上限）
+spirit_materials:
+  - id: "mortal_matter"
+    name: "凡铁/普通土木"
+    rho_max_q_per_cm3: 1.0
+    p_max_q_per_s_per_kg: 25.0
+    typical_mu: 0.25
+    realm_tier: "mortal"
+  - id: "spirit_iron"
+    name: "灵铁/灵木/基础灵玉"
+    rho_max_q_per_cm3: 100.0
+    p_max_q_per_s_per_kg: 500.0
+    typical_mu: 0.65
+    realm_tier: "mortal"
+  - id: "profound_crystal"
+    name: "玄铁/千年灵玉/结丹妖骨"
+    rho_max_q_per_cm3: 10000.0
+    p_max_q_per_s_per_kg: 10000.0
+    typical_mu: 0.82
+    realm_tier: "mortal"
+  - id: "void_marrow"
+    name: "秘银精金/虚空晶/化神灵材"
+    rho_max_q_per_cm3: 1000000.0
+    p_max_q_per_s_per_kg: 3000000.0
+    typical_mu: 0.92
+    realm_tier: "mortal"
+  - id: "spirit_realm_apex"
+    name: "灵界仙金/大乘本源神料"
+    rho_max_q_per_cm3: 20000000.0
+    p_max_q_per_s_per_kg: 30000000000.0
+    typical_mu: 0.97
+    realm_tier: "spirit"
+
+# 7. 种族内秉物理常数
 races:
   human:
     name: "人族"
@@ -214,3 +248,10 @@ races:
     body_capacity_mult: 1.50
     sense_comprehension_mult: 0.90
     innate_qi_affinity: 1.80
+
+# 8. 血脉遗传边界（修仙版魏斯曼屏障）
+bloodline_inheritance:
+  heritable_traits: ["spirit_root_vector", "body_capacity_mult", "innate_qi_affinity"]
+  non_heritable_traits: ["core_phase", "energy_storage", "compiled_art_circuits", "spirit_sense_bw"]
+  dilution_per_generation: 0.50
+  awakening_requires_rho_or_catalyst: true
