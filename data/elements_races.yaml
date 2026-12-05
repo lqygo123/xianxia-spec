@@ -1,0 +1,176 @@
+# 第 1 层：属性偏置、五行转化矩阵、异种灵气、灵根与种族内秉参数（单一数据源）
+
+meta:
+  version: "0.1.0"
+  depends_on: "physics.yaml"
+
+# 1. 五行属性物理偏置（五项几何均值约束在 [0.95, 1.05]，保证零和权衡、无绝对最强属性）
+five_elements:
+  metal:
+    name: "金"
+    rho_penetration: 1.30
+    burst_power: 1.10
+    stability_defense: 0.95
+    conversion_purity: 0.85
+    storage_fluidity: 0.85
+  wood:
+    name: "木"
+    rho_penetration: 0.90
+    burst_power: 0.75
+    stability_defense: 1.10
+    conversion_purity: 1.30
+    storage_fluidity: 1.05
+  water:
+    name: "水"
+    rho_penetration: 0.85
+    burst_power: 0.85
+    stability_defense: 0.95
+    conversion_purity: 1.10
+    storage_fluidity: 1.30
+  fire:
+    name: "火"
+    rho_penetration: 1.10
+    burst_power: 1.35
+    stability_defense: 0.75
+    conversion_purity: 0.85
+    storage_fluidity: 1.00
+  earth:
+    name: "土"
+    rho_penetration: 0.95
+    burst_power: 0.75
+    stability_defense: 1.35
+    conversion_purity: 0.95
+    storage_fluidity: 1.10
+
+# 五行相生相克转化保留效率矩阵（行 -> 列）
+element_conversion_matrix:
+  same: 1.00          # 同属性
+  generating: 0.85    # 相生：金->水->木->火->土->金
+  reverse_gen: 0.65   # 逆生
+  overcoming: 0.40    # 相克：金->木->土->水->火->金
+  reverse_over: 0.30  # 反克
+
+  generating_cycle: ["metal", "water", "wood", "fire", "earth"]
+  overcoming_cycle: ["metal", "wood", "earth", "water", "fire"]
+
+# 2. 变异属性（双五行耦合极化态）
+variant_elements:
+  thunder:
+    name: "雷"
+    parents: ["metal", "fire"]
+    rho_penetration: 1.35
+    burst_power: 1.50
+    stability_defense: 0.65
+    conversion_purity: 0.75
+    storage_fluidity: 0.95
+    natural_abundance_ratio: 0.05
+  ice:
+    name: "冰"
+    parents: ["water", "metal"]
+    rho_penetration: 1.20
+    burst_power: 0.95
+    stability_defense: 1.25
+    conversion_purity: 0.95
+    storage_fluidity: 0.75
+    natural_abundance_ratio: 0.08
+  wind:
+    name: "风"
+    parents: ["wood", "metal"]
+    rho_penetration: 1.15
+    burst_power: 1.15
+    stability_defense: 0.75
+    conversion_purity: 0.95
+    storage_fluidity: 1.15
+    natural_abundance_ratio: 0.10
+
+# 3. 异种灵气谱系（高熵/偏置变体）
+exotic_qi:
+  orthodox:
+    name: "正统灵气"
+    burst_power_mult: 1.00
+    baseline_purity: 0.68
+    lifespan_stability_mult: 1.00
+    karma_per_1000q: 0.00
+  demonic_sha:
+    name: "阴煞/魔气"
+    burst_power_mult: 1.35
+    baseline_purity: 0.40
+    lifespan_stability_mult: 0.75
+    karma_per_1000q: 0.02
+  incense_wish:
+    name: "香火/愿力"
+    burst_power_mult: 0.85
+    baseline_purity: 0.35
+    lifespan_stability_mult: 0.90
+    karma_per_1000q: 0.15
+
+# 4. 本源与时空操作门槛
+origin_and_spacetime:
+  origin_dao:
+    min_purity: 0.96               # 无相本源态最低纯度要求
+    target_purity: 0.98
+  spatial_warp:
+    # E_warp = k_space * mass_kg * (distance_km ** distance_exponent)
+    k_space_q_per_kg_km_exp: 0.05  # 固定锚定传送阵系数
+    free_teleport_multiplier: 10.0 # 无锚点个人徒手瞬移能耗倍率
+    distance_exponent: 1.5
+    min_free_teleport_rho_q_per_cm3: 10000.0  # 元婴后期/化神门槛
+  temporal_dilation:
+    time_reversal_allowed_in_mortal_realm: false
+    # P_time (Q/day) = k_time * ((tau - 1)^2) * volume_m3
+    k_time_q_per_day_per_m3: 500.0
+
+# 5. 灵根共振天线模型
+spirit_roots:
+  - count: 1
+    name: "单灵根（天灵根）"
+    gain: 1.00
+    extra_impurity: 0.00
+    share_among_cultivators: 0.01
+  - count: 2
+    name: "双灵根（真灵根）"
+    gain: 0.65
+    extra_impurity: 0.05
+    share_among_cultivators: 0.09
+  - count: 3
+    name: "三灵根"
+    gain: 0.40
+    extra_impurity: 0.10
+    share_among_cultivators: 0.25
+  - count: 4
+    name: "四灵根（伪灵根）"
+    gain: 0.22
+    extra_impurity: 0.16
+    share_among_cultivators: 0.35
+  - count: 5
+    name: "五灵根（杂灵根）"
+    gain: 0.12
+    extra_impurity: 0.22
+    share_among_cultivators: 0.30
+
+# 6. 种族内秉物理常数（V1 人界）
+races:
+  human:
+    name: "人族"
+    base_lifespan_years: 80.0
+    maturity_years: 18.0
+    fertility_index: 1.00
+    body_capacity_mult: 1.00       # 肉身承载上限 (rho_max, P_max) 倍率
+    sense_comprehension_mult: 1.25 # 神识带宽与悟性倍率
+    innate_qi_affinity: 0.60       # 先天灵气亲和度
+  yao:
+    name: "妖族"
+    base_lifespan_years: 250.0
+    maturity_years: 40.0
+    fertility_index: 0.25
+    body_capacity_mult: 2.40
+    sense_comprehension_mult: 0.70
+    innate_qi_affinity: 1.20
+  spirit:
+    name: "灵族（草木/金石精怪）"
+    base_lifespan_years: 600.0
+    maturity_years: 150.0
+    fertility_index: 0.03
+    body_capacity_mult: 1.50
+    sense_comprehension_mult: 0.90
+    innate_qi_affinity: 1.80

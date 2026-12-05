@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""
+第 0 层物理公理与相变刻度一致性验算脚本。
+读取 data/physics.yaml，校验边界连续性、守恒律无套利性，并输出直观推导表。
+"""
+
+import math
+from pathlib import Path
+import yaml
+
+
+ROOT = Path(__file__).resolve().parent.parent
+PHYSICS_PATH = ROOT / "data" / "physics.yaml"
+
+
+def load_physics() -> dict:
+    with open(PHYSICS_PATH, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def purification_yield(eta1: float, eta2: float, alpha: float) -> float:
+    """提纯产率: Y(eta1 -> eta2) = ((1 - eta2) / (1 - eta1)) ** alpha"""
+    assert 0.0 < eta1 <= eta2 < 1.0, f"Invalid purity range: {eta1} -> {eta2}"
+    return ((1.0 - eta2) / (1.0 - eta1)) ** alpha
+
+
+def verify_and_report(data: dict) -> None:
+    tnt_kg_per_q = data["units"]["energy"]["tnt_kg_per_q"]
+    alpha = data["laws"]["purification"]["alpha"]
+    mortal_max_rho = data["laws"]["ascension_threshold"]["mortal_max_stable_rho_q_per_cm3"]
+
+    realms = data["cultivation_realms"]
+    stones = data["spirit_stones"]
+    v_stone = stones["standard_volume_cm3"]
+    lower_stone_energy = stones["tiers"][0]["rho_q_per_cm3"] * v_stone
+
+    print("=== 1. 境界相变刻度校验与推导表 ===")
+    header = f"{'境界':<8} {'相态':<16} {'储量 E (Q)':<22} {'等效下品灵石':<18} {'满储量TNT当量':<16} {'跨阶能量倍率'}"
+    print(header)
+    print("-" * len(header) * 1)
+
+    prev_e_max = None
+    prev_p_max = None
+    prev_r_max = None
+    prev_purity = None
+
+    for r in realms:
+        e_min = r["rho_min_q_per_cm3"] * r["volume_cm3"]
+        e_max = r["rho_max_q_per_cm3"] * r["volume_cm3"]
+
+        # 断言 1：相邻境界能量、功率、神识半径连续，纯度单调递增
+        if prev_e_max is not None:
+            assert math.isclose(e_min, prev_e_max, rel_tol=1e-9), (
+                f"能量断层: {r['name']} e_min={e_min} != prev e_max={prev_e_max}"
+            )
+            assert math.isclose(r["burst_power_min_q_per_s"], prev_p_max, rel_tol=1e-9), (
+                f"功率断层: {r['name']} p_min={r['burst_power_min_q_per_s']} != prev p_max={prev_p_max}"
+            )
+            assert math.isclose(r["sense_radius_min_m"], prev_r_max, rel_tol=1e-9), (
+                f"神识半径断层: {r['name']} r_min={r['sense_radius_min_m']} != prev r_max={prev_r_max}"
+            )
+            assert r["typical_purity"] > prev_purity, f"纯度未单调递增: {r['name']}"
+
+        ratio = e_max / e_min
+        lss_min = e_min / lower_stone_energy
+        lss_max = e_max / lower_stone_energy
+        tnt_max_kg = e_max * tnt_kg_per_q
+
+        if tnt_max_kg >= 1000:
+            tnt_str = f"{tnt_max_kg / 1000:.2f} 吨"
+        else:
+            tnt_str = f"{tnt_max_kg:.2f} kg"
+
+        print(
+            f"{r['name']:<8} {r['phase']:<16} "
+            f"{e_min:>9.0f} ~ {e_max:<10.0f} "
+            f"{lss_min:>7.1f} ~ {lss_max:<9.0f} "
+            f"{tnt_str:<16} {ratio:.1f}x"
+        )
+
+        prev_e_max = e_max
+        prev_p_max = r["burst_power_max_q_per_s"]
+        prev_r_max = r["sense_radius_max_m"]
+        prev_purity = r["typical_purity"]
+
+    # 断言 2：人界最高境界密度上限严格等于飞升阈值
+    assert math.isclose(realms[-1]["rho_max_q_per_cm3"], mortal_max_rho, rel_tol=1e-9), (
+        "人界最高境界密度上限与飞升阈值不一致"
+    )
+
+    print("\n=== 2. 灵石品阶与热力学纯度溢价推导 ===")
+    print(f"{'品阶':<8} {'单块灵能(Q)':<14} {'参考纯度':<10} {'能量比(对下品)':<16} {'纯度折算底价(下品)':<20} {'人界自然产出'}")
+    base_tier = stones["tiers"][0]
+    base_e = base_tier["rho_q_per_cm3"] * v_stone
+    base_eta = base_tier["purity_ref"]
+
+    for t in stones["tiers"]:
+        e_stone = t["rho_q_per_cm3"] * v_stone
+        # 断言 3：自然产出判定与人界稳定密度上限一致
+        expected_natural = t["rho_q_per_cm3"] <= mortal_max_rho
+        assert t["natural_in_mortal_realm"] == expected_natural, (
+            f"灵石 {t['name']} 自然产出标志与人界密度上限矛盾"
+        )
+
+        raw_ratio = e_stone / base_e
+        y = purification_yield(base_eta, t["purity_ref"], alpha)
+        # 若用下品灵石通过热力学提纯等价合成 1 块高阶灵石，所需下品灵石的理论下限
+        thermo_floor = raw_ratio / y
+
+        print(
+            f"{t['name']:<8} {e_stone:<14.0f} {t['purity_ref']:<10.3f} "
+            f"{raw_ratio:<16.0f} {thermo_floor:<20.1f} {'是' if t['natural_in_mortal_realm'] else '否（灵界通货）'}"
+        )
+
+    # 断言 4：提纯定律无套利性（路径无关）校验
+    y_direct = purification_yield(0.50, 0.95, alpha)
+    y_staged = (
+        purification_yield(0.50, 0.70, alpha)
+        * purification_yield(0.70, 0.85, alpha)
+        * purification_yield(0.85, 0.95, alpha)
+    )
+    assert math.isclose(y_direct, y_staged, rel_tol=1e-12), "提纯公式违反无套利性！"
+
+    # 3. 绝灵之地“炼精化气”回满耗时推演
+    bio = data["laws"]["bio_conversion"]
+    daily_bio_q = bio["daily_food_energy_q"] * bio["conversion_efficiency_ref"]
+    assert daily_bio_q > 0, "炼精化气日产出必须大于 0"
+
+    print(f"\n=== 3. 绝灵之地“炼精化气”兜底恢复推演（基准 {daily_bio_q:.1f} Q/天） ===")
+    print(f"{'境界':<8} {'满储量 E (Q)':<14} {'绝灵之地纯靠饮食打坐回满耗时'}")
+    for r in realms:
+        e_max = r["rho_max_q_per_cm3"] * r["volume_cm3"]
+        days = e_max / daily_bio_q
+        if days >= 365:
+            time_str = f"{days / 365.0:,.1f} 年"
+        else:
+            time_str = f"{days:.1f} 天"
+        print(f"{r['name']:<8} {e_max:<14.0f} {time_str}")
+
+    # 4. 天道渡劫能量与因果清算推演
+    trib = data["laws"]["tribulation"]
+    c_eta = trib["impurity_multiplier_c_eta"]
+    c_k = trib["karma_multiplier_c_k"]
+    k_map = trib["base_k_by_transition"]
+
+    print("\n=== 4. 相变天劫能量推演（清白 K=0 vs 负因果 K=1.0） ===")
+    print(f"{'破境节点':<12} {'基础系数':<10} {'清白渡劫(Q)':<16} {'负因果K=1(Q)':<16} {'清白渡劫TNT当量'}")
+    transitions = [
+        ("结丹（筑基→金丹）", "golden_core", realms[1]),
+        ("结婴（金丹→元婴）", "nascent_soul", realms[2]),
+        ("化神（元婴→化神）", "deity_transformation", realms[3]),
+        ("飞升（化神→灵界）", "ascension", realms[4]),
+    ]
+    for label, key, prev_realm in transitions:
+        e_body = prev_realm["rho_max_q_per_cm3"] * prev_realm["volume_cm3"]
+        eta_body = prev_realm["typical_purity"]
+        k_base = k_map[key]
+        e_clean = k_base * e_body * (1.0 + c_eta * (1.0 - eta_body)) * (1.0 + c_k * 0.0)
+        e_karma = k_base * e_body * (1.0 + c_eta * (1.0 - eta_body)) * (1.0 + c_k * 1.0)
+        tnt_kg = e_clean * tnt_kg_per_q
+        tnt_str = f"{tnt_kg / 1000:.2f} 吨" if tnt_kg >= 1000 else f"{tnt_kg:.2f} kg"
+        print(f"{label:<12} {k_base:<10.2f} {e_clean:<16.0f} {e_karma:<16.0f} {tnt_str}")
+
+    # 断言 5：气运硬约束校验
+    luck = data["laws"]["luck"]
+    assert 0.0 < luck["max_probability_shift"] <= 0.15, "气运概率偏置超出写实克制上限 (0.15)"
+    assert luck["zero_sum_conserved"] is True, "气运必须满足全域零和守恒"
+
+    print("\n[PASS] 第 0 层所有物理连续性、阈值边界、热力学无套利与稳态控制断言全部通过。")
+
+
+if __name__ == "__main__":
+    verify_and_report(load_physics())
