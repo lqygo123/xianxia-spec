@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-第 1 层物性常数与耦合关系验算脚本（v1.1 极简本质版）。
+第 1 层物性常数与耦合关系验算脚本（v1.2 极简本质版）。
 联立读取 data/physics.yaml 与 data/elements_races.yaml，验证跨层物理自洽性并输出推演表。
 """
 
@@ -25,8 +25,9 @@ def verify_and_report() -> None:
     phys = load_yaml("data/physics.yaml")
     l1 = load_yaml("data/elements_races.yaml")
 
-    alpha_min = phys["laws"]["purification"]["alpha"]
-    beta = phys["laws"]["phase_barrier"]["impurity_penalty_beta"]
+    alpha_eng_min = phys["laws"]["purification"]["typical_engineering_alpha_min"]
+    alpha_eng_max = phys["laws"]["purification"]["typical_engineering_alpha_max"]
+    beta = phys["laws"]["phase_barrier"]["reference_beta"]
     c_eta = phys["laws"]["tribulation"]["impurity_multiplier_c_eta"]
     mortal_max_rho = phys["laws"]["ascension_threshold"]["mortal_max_stable_rho_q_per_cm3"]
     spirit_max_rho = phys["laws"]["ascension_threshold"]["spirit_max_stable_rho_q_per_cm3"]
@@ -39,9 +40,10 @@ def verify_and_report() -> None:
     print("=== 1. 灵能物理耦合通道与跨通道转化效率校验 ===")
     five_ids = set(l1["five_elements"].keys())
     ecm = l1["element_conversion_matrix"]
-    assert 0.0 < ecm["reverse_over"] < ecm["overcoming"] < ecm["reverse_gen"] < ecm["generating"] < ecm["same"] == 1.0, (
-        "五行转化效率层级顺序不合法"
+    assert 0.0 < ecm["reverse_over"] < ecm["overcoming"] < (ecm["generating"] ** 2) < ecm["generating"] < ecm["same"] == 1.0, (
+        "五行转化效率违反硬不等式链 (0 < 逆克 < 相克 < 相生^2 < 相生 < 1)"
     )
+    assert ecm["overcoming"] < ecm["reverse_gen"] < ecm["generating"], "逆向反哺效率层级不合法"
     assert set(ecm["generating_cycle"]) == five_ids and set(ecm["overcoming_cycle"]) == five_ids, (
         "相生/相克环必须覆盖全部五类物理通道"
     )
@@ -66,14 +68,16 @@ def verify_and_report() -> None:
     normal_eta = phys["cultivation_realms"][1]["typical_purity"]  # 筑基基准 0.78
     origin_min = l1["origin_dao"]["min_purity"]
     origin_tgt = l1["origin_dao"]["target_purity"]
+    k_debias = l1["origin_dao"]["debias_conversion_kappa"]
+    assert 0.0 < k_debias < 1.0, "五行转无相去偏置调制效率必须严格满足 0 < kappa_debias < 1"
 
-    y_normal = purification_yield(env_eta, normal_eta, alpha_min)
-    y_origin_min = purification_yield(env_eta, origin_min, alpha_min)
-    y_origin_tgt = purification_yield(env_eta, origin_tgt, alpha_min)
+    y_normal = purification_yield(env_eta, normal_eta, alpha_eng_min)
+    y_origin_min = purification_yield(env_eta, origin_min, alpha_eng_min)
+    y_origin_tgt = purification_yield(env_eta, origin_tgt, alpha_eng_min)
 
     print(f"  常规筑基提纯至 {normal_eta:.2f}: 产率 {y_normal*100:.1f}%（基准消耗 1.00x）")
-    print(f"  无相本源提纯至 {origin_min:.2f}: 产率 {y_origin_min*100:.1f}%（低阶强修消耗 {y_normal/y_origin_min:.2f}x）")
-    print(f"  极境本源提纯至 {origin_tgt:.2f}: 产率 {y_origin_tgt*100:.1f}%（低阶强修消耗 {y_normal/y_origin_tgt:.2f}x）")
+    print(f"  无相本源提纯至 {origin_min:.2f}: 提纯产率 {y_origin_min*100:.1f}%（含去偏置 kappa={k_debias:.2f} 总消耗 {y_normal/(y_origin_min*k_debias):.2f}x）")
+    print(f"  极境本源提纯至 {origin_tgt:.2f}: 提纯产率 {y_origin_tgt*100:.1f}%（含去偏置 kappa={k_debias:.2f} 总消耗 {y_normal/(y_origin_tgt*k_debias):.2f}x）")
 
     lower_stone_eta = phys["spirit_stones"]["tiers"][0]["purity_ref"]
     assert math.isclose(l1["exotic_qi"]["orthodox"]["baseline_purity"], lower_stone_eta, rel_tol=1e-9), (
@@ -81,46 +85,48 @@ def verify_and_report() -> None:
     )
     for key, eq in l1["exotic_qi"].items():
         assert "karma_per_1000q" not in eq, "严禁按绝对能量线性叠加业力 K（会算爆高阶天劫）"
-        trib_mult = 1.0 + c_eta * (1.0 - eq["baseline_purity"])
+        trib_mult_raw = 1.0 + c_eta * (1.0 - eq["baseline_purity"])
         print(
-            f"  [{eq['name']:<6}] 基准纯度={eq['baseline_purity']:.2f} | 天劫杂质倍率={trib_mult:.2f}x "
+            f"  [{eq['name']:<6}] 原料基准纯度={eq['baseline_purity']:.2f} | 未提纯直渡极端倍率={trib_mult_raw:.2f}x "
             f"| 主要冲击={eq['primary_wear_target']:<18} | 因果模式={eq['karma_coupling_mode']}"
         )
 
-    # 3. 硬件承载：非生物灵材（一至八阶与八境一一锚定）与生物频谱天线（灵根）
-    print("\n=== 3. 非生物灵材局部击穿极限校验（一至八阶一一锚定八境，10 cm² 参考注入截面） ===")
+    # 3. 硬件承载：非生物灵材（零手填魔数：全部由第 0 层能级枚举 1..8 自动推导）
     mp = l1["material_physics"]
     assert mp["local_breakdown_prevents_volume_bypass"] is True, "必须启用局部击穿铁律防止堆体积越阶"
     assert mp["genesis_requires_high_rho_and_annealing_time"] is True, "灵材孕育必须遵守高密度+退火时间约束"
-    ref_area = mp["reference_injection_area_cm2"]
+    assert mp["nucleation_uses_internal_enriched_rho"] is True, (
+        "灵材成核截断必须判定晶核内部富集密度 rho_core（而非空气背景 rho_env）"
+    )
+    tau_d = phys["realm_scaling"]["burst_discharge_time_s"]
+    k_imp = mp["mu_defect_coeff_k"]
     realm_by_id = {r["id"]: r for r in phys["cultivation_realms"]}
-    assert len(l1["spirit_materials"]) == len(phys["cultivation_realms"]), "灵材观测阶位必须与八大境界一一对应"
+    assert len(l1["spirit_materials"]) == len(phys["cultivation_realms"]), "灵材观测阶位必须与八大能级一一对应"
 
+    print(f"\n=== 3. 非生物灵材能级推导校验（零手填魔数：由第 0 层能级 1..8 + tau_d={tau_d:.0f}s 自动导出） ===")
     prev_m_rho = 0.0
-    prev_m_j = 0.0
+    prev_m_p = 0.0
     prev_m_mu = 0.0
     for mat in l1["spirit_materials"]:
-        rho_m = mat["rho_max_q_per_cm3"]
-        j_m = mat["j_max_q_per_s_per_cm2"]
-        mu_m = mat["typical_mu"]
         matched_realm = realm_by_id[mat["matched_realm_id"]]
-        assert rho_m > prev_m_rho and j_m > prev_m_j and mu_m > prev_m_mu, (
-            f"灵材承载刻度未严格单调递增: {mat['name']}"
-        )
-        assert math.isclose(j_m * ref_area, matched_realm["burst_power_max_q_per_s"], rel_tol=1e-9), (
-            f"灵材 {mat['tier_label']} 10cm² 接口功率与 {matched_realm['name']} 爆发上限未对齐"
+        e_max = matched_realm["rho_max_q_per_cm3"] * matched_realm["volume_cm3"]
+        rho_m = matched_realm["focus_rho_max_q_per_cm3"]
+        p_m = e_max / tau_d
+        mu_m = 1.0 - k_imp * math.sqrt(1.0 - matched_realm["typical_purity"])
+        assert rho_m > prev_m_rho and p_m > prev_m_p and prev_m_mu < mu_m < 1.0, (
+            f"灵材导出刻度未严格单调递增: {mat['name']}"
         )
         assert rho_m >= matched_realm["rho_max_q_per_cm3"], (
-            f"灵材 {mat['tier_label']} 击穿密度低于对应境界 {matched_realm['name']} 满储密度"
+            f"灵材 {mat['tier_label']} 击穿密度低于对应能级 {matched_realm['name']} 满储密度"
         )
         if mat["realm_tier"] == "mortal":
             assert rho_m <= mortal_max_rho, f"人界灵材 {mat['name']} 密度承载超出人界刚度上限"
         else:
             assert rho_m <= spirit_max_rho, f"灵界灵材 {mat['name']} 密度承载超出灵界刚度上限"
-        prev_m_rho, prev_m_j, prev_m_mu = rho_m, j_m, mu_m
+        prev_m_rho, prev_m_p, prev_m_mu = rho_m, p_m, mu_m
         print(
-            f"  {mat['tier_label']:<10} | {mat['name']:<20} | rho_max={rho_m:>11,.0f} Q/cm³ "
-            f"| J_max={j_m:>13,.1f} Q/(s·cm²) | 10cm²口={j_m*ref_area:>14,.0f} Q/s | mu={mu_m:.2f}"
+            f"  能级 {matched_realm['level']} | {mat['tier_label']:<10} | {mat['name']:<20} "
+            f"| rho_max={rho_m:>11,.0f} Q/cm³ | P_max={p_m:>14,.1f} Q/s | mu={mu_m:.2f}"
         )
 
     print("\n=== 4. 生物频谱天线（截断二项分布推导）与未提纯筑基势垒推演 ===")
@@ -147,11 +153,15 @@ def verify_and_report() -> None:
 
     # 4. 吸收阻抗匹配（由 kappa 与 Sig 联合导出）与功法连续优化前沿参考锚点
     print("\n=== 5. 吸收阻抗公式推导与功法工程参考锚点校验（以 100 Q 原始投入计） ===")
-    eta_min = phys["laws"]["transduction"]["eta_work_min"]
-    eta_max = phys["laws"]["transduction"]["eta_work_max"]
-    stranger_mu = phys["laws"]["binding"]["stranger_rejection_mu"]
+    eta_min = phys["laws"]["transduction"]["typical_engineering_eta_min"]
+    eta_max = phys["laws"]["transduction"]["typical_engineering_eta_max"]
     im_cfg = l1["impedance_model"]
     base_mu = im_cfg["base_interface_mu"]
+    owner_mu = im_cfg["owner_signature_mu"]
+    stranger_mu = im_cfg["stranger_rejection_sig_mu"]
+    assert 0.0 < stranger_mu < im_cfg["raw_bio_imprint_sig_mu"] < owner_mu <= 1.0, (
+        "第 1 层签名相位耦合系数必须满足第 0 层非对称公理 (0 < stranger < bio < owner <= 1)"
+    )
 
     impedance_cases = [
         ("同通道灵源/深度双修", ecm["same"], 1.0),
@@ -169,17 +179,21 @@ def verify_and_report() -> None:
         )
 
     prev_eta_w = 0.0
-    prev_alpha_mod = 999.0
+    prev_alpha_eff = 999.0
     for art in l1["art_and_spell_tiers"]:
         ew = art["eta_work"]
-        amod = art["alpha_modifier"]
-        assert eta_min <= ew <= eta_max, f"功法换能效率超出第0层边界 [{eta_min}, {eta_max}]: {art['name']}"
-        assert amod >= 1.0, f"功法 {art['name']} 的 alpha_modifier={amod} < 1.0，违背第0层定律二热力学底线！"
-        assert ew > prev_eta_w and amod < prev_alpha_mod, f"功法优化梯度未单调演进: {art['name']}"
-        prev_eta_w, prev_alpha_mod = ew, amod
+        aeff = art["alpha_eff"]
+        assert 0.0 < ew < 1.0, f"功法换能效率违背第0层定律四公理 (0 < eta < 1): {art['name']}"
+        assert aeff > 0.0, f"功法提纯指数违背第0层定律二公理 (alpha > 0): {art['name']}"
+        assert eta_min <= ew <= eta_max, f"功法参考锚点换能效率超出常规工程参考区间 [{eta_min}, {eta_max}]: {art['name']}"
+        assert alpha_eng_min <= aeff <= alpha_eng_max, (
+            f"功法参考锚点提纯指数超出常规工程参考区间 [{alpha_eng_min}, {alpha_eng_max}]: {art['name']}"
+        )
+        assert ew > prev_eta_w and aeff < prev_alpha_eff, f"功法优化梯度未单调演进: {art['name']}"
+        prev_eta_w, prev_alpha_eff = ew, aeff
         print(
             f"  [算法] {art['name']:<14} | 做功={100*ew:>5.1f} Q | 废热={100*(1-ew):>5.1f} Q "
-            f"| 实际提纯指数={alpha_min*amod:.3f} ({amod:.2f}x) | 算力需求={art['sense_cost_mult']:.1f}x"
+            f"| 实际提纯指数={aeff:.2f} | 算力需求={art['sense_cost_mult']:.1f}x"
         )
 
     # 5. 时空操作成本与红线校验
@@ -196,13 +210,39 @@ def verify_and_report() -> None:
         rel_tol=1e-9,
     ), "第 1 层跨位面时间流速比与第 0 层拓扑定义不一致！"
 
+    e0_warp = sw["e0_startup_q_per_kg"]
+    k_warp = sw["k_space_q_per_kg_km_exp"]
+    gamma_warp = sw["distance_exponent"]
+    assert e0_warp > 0.0 and k_warp > 0.0 and gamma_warp > 1.0, (
+        "折跃必须具备正的起跳激活能 e0 与超线性距离项，以封死无限分段套利并导出最优中继步长"
+    )
+    d_opt = (e0_warp / ((gamma_warp - 1.0) * k_warp)) ** (1.0 / gamma_warp)
+    min_q_per_kg_km = (e0_warp + k_warp * (d_opt ** gamma_warp)) / d_opt
+
+    def warp_energy(mass_kg: float, dist_km: float, hops: int = 1) -> float:
+        seg = dist_km / hops
+        return hops * mass_kg * (e0_warp + k_warp * (seg ** gamma_warp))
+
+    # 断言无限短跳套利被彻底封死：拆成 10 段、100 段短跳能耗不降反升，且严格高于最优步长理论下界
+    e_1000_1hop = warp_energy(70.0, 1000.0, hops=1)
+    e_1000_2hops = warp_energy(70.0, 1000.0, hops=2)
+    e_1000_10hops = warp_energy(70.0, 1000.0, hops=10)
+    e_1000_floor = 70.0 * 1000.0 * min_q_per_kg_km
+    assert e_1000_10hops > e_1000_1hop > e_1000_2hops >= e_1000_floor - 1e-6, (
+        "折跃分段套利校验失败：短跳过多必须更贵，最优中继必须贴近且不低于理论下界！"
+    )
+    print(f"  [最优中继推导] d* = {d_opt:.1f} km | 单位里程能耗底线 = {min_q_per_kg_km:.2f} Q/(kg·km)")
+
     for dist_km in [100, 1000, 10000]:
-        e_array = sw["k_space_q_per_kg_km_exp"] * 70.0 * (dist_km ** sw["distance_exponent"])
+        e_array = warp_energy(70.0, dist_km, hops=1)
         e_free = e_array * sw["free_teleport_multiplier"]
         print(
-            f"  跨距 {dist_km:>5} km (单人70kg) | 固定传送阵: {e_array:>10,.0f} Q ({e_array/lss_energy:>7,.1f} 下品灵石) "
+            f"  跨距 {dist_km:>5} km (单人70kg直达) | 固定传送阵: {e_array:>10,.0f} Q ({e_array/lss_energy:>7,.1f} 下品灵石) "
             f"| 徒手瞬移: {e_free:>11,.0f} Q"
         )
+    print(
+        f"  [防短跳校验 1000km] 直达={e_1000_1hop:,.0f} Q | 2跳中继={e_1000_2hops:,.0f} Q | 10跳短碎={e_1000_10hops:,.0f} Q（更贵！）"
+    )
 
     def time_dilation_power(tau: float, vol_m3: float) -> float:
         factor = max(tau, 1.0 / tau) - 1.0
@@ -234,13 +274,14 @@ def verify_and_report() -> None:
     e_imp1 = e_imp0 + imp_added
     eta1 = e_v1 / (e_v1 + e_imp1)
 
+    std_art = next(a for a in l1["art_and_spell_tiers"] if a["id"] == "standard")
     eta2 = 0.85
-    y_pur = purification_yield(eta1, eta2, alpha_min)
+    y_pur = purification_yield(eta1, eta2, std_art["alpha_eff"])
     e_v2 = e_v1 * y_pur
     e_imp2 = e_v2 * (1.0 - eta2) / eta2
     pur_out_total = (e_v1 - e_v2) + (e_imp1 - e_imp2)  # 提纯废热 + 外排浊气
 
-    eta_w_std = next(a["eta_work"] for a in l1["art_and_spell_tiers"] if a["id"] == "standard")
+    eta_w_std = std_art["eta_work"]
     e_work = e_v2 * eta_w_std
     cast_loss = e_v2 * (1.0 - eta_w_std) + e_imp2      # 施法废热 + 散逸杂气
 

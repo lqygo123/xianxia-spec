@@ -26,11 +26,19 @@ def purification_yield(eta1: float, eta2: float, alpha: float) -> float:
 
 def verify_and_report(data: dict) -> None:
     tnt_kg_per_q = data["units"]["energy"]["tnt_kg_per_q"]
-    alpha = data["laws"]["purification"]["alpha"]
+    pur = data["laws"]["purification"]
+    assert pur["strict_positive_alpha_required"] is True, "定律二必须要求 alpha > 0"
+    alpha_eng_min = pur["typical_engineering_alpha_min"]
+    alpha_eng_max = pur["typical_engineering_alpha_max"]
+    assert 0.0 < alpha_eng_min < alpha_eng_max, "工程参考提纯指数区间不合法"
+    alpha = alpha_eng_min  # 灵石纯度折算底价按前沿工程参考值展示
     mortal_max_rho = data["laws"]["ascension_threshold"]["mortal_max_stable_rho_q_per_cm3"]
     mortal_max_e = data["laws"]["ascension_threshold"]["mortal_max_single_core_energy_q"]
     spirit_max_rho = data["laws"]["ascension_threshold"]["spirit_max_stable_rho_q_per_cm3"]
     spirit_max_e = data["laws"]["ascension_threshold"]["spirit_max_single_core_energy_q"]
+
+    tau_d = data["realm_scaling"]["burst_discharge_time_s"]
+    assert tau_d > 0.0, "满功率泄放特征时间 tau_d 必须大于 0"
 
     realms = data["cultivation_realms"]
     stones = data["spirit_stones"]
@@ -46,18 +54,28 @@ def verify_and_report(data: dict) -> None:
     prev_p_max = None
     prev_r_max = None
     prev_purity = None
+    prev_focus_rho = 0.0
 
-    for r in realms:
+    for idx, r in enumerate(realms, 1):
+        assert r["level"] == idx, f"能级枚举序号不连续: {r['name']} level={r['level']} != {idx}"
+        v_lo, v_hi = r["volume_range_cm3"]
+        assert 0.0 < v_lo <= r["volume_cm3"] <= v_hi, f"有效容积参考值超出区间: {r['name']}"
         e_min = r["rho_min_q_per_cm3"] * r["volume_cm3"]
         e_max = r["rho_max_q_per_cm3"] * r["volume_cm3"]
+        p_min = e_min / tau_d
+        p_max = e_max / tau_d
+        focus_rho = r["focus_rho_max_q_per_cm3"]
+        assert focus_rho >= r["rho_max_q_per_cm3"] and focus_rho > prev_focus_rho, (
+            f"能级聚焦密度上限未严格单调递增: {r['name']}"
+        )
 
-        # 断言 1：相邻境界能量、功率、神识半径连续，纯度单调递增
+        # 断言 1：相邻境界能量、导出功率、神识半径连续，纯度单调递增
         if prev_e_max is not None:
             assert math.isclose(e_min, prev_e_max, rel_tol=1e-9), (
                 f"能量断层: {r['name']} e_min={e_min} != prev e_max={prev_e_max}"
             )
-            assert math.isclose(r["burst_power_min_q_per_s"], prev_p_max, rel_tol=1e-9), (
-                f"功率断层: {r['name']} p_min={r['burst_power_min_q_per_s']} != prev p_max={prev_p_max}"
+            assert math.isclose(p_min, prev_p_max, rel_tol=1e-9), (
+                f"导出功率断层: {r['name']} p_min={p_min} != prev p_max={prev_p_max}"
             )
             assert math.isclose(r["sense_radius_min_m"], prev_r_max, rel_tol=1e-9), (
                 f"神识半径断层: {r['name']} r_min={r['sense_radius_min_m']} != prev r_max={prev_r_max}"
@@ -86,9 +104,10 @@ def verify_and_report(data: dict) -> None:
         )
 
         prev_e_max = e_max
-        prev_p_max = r["burst_power_max_q_per_s"]
+        prev_p_max = p_max
         prev_r_max = r["sense_radius_max_m"]
         prev_purity = r["typical_purity"]
+        prev_focus_rho = focus_rho
 
     # 断言 2：人界最高境界(化神)与灵界最高境界(大乘)密度与总能量上限严格等于对应位面飞升阈值
     huashen = next(r for r in realms if r["id"] == "deity_transformation")
@@ -141,23 +160,7 @@ def verify_and_report(data: dict) -> None:
     )
     assert math.isclose(y_direct, y_staged, rel_tol=1e-12), "提纯公式违反无套利性！"
 
-    # 3. 绝灵之地“炼精化气”回满耗时推演
-    bio = data["laws"]["bio_conversion"]
-    daily_bio_q = bio["daily_food_energy_q"] * bio["conversion_efficiency_ref"]
-    assert daily_bio_q > 0, "炼精化气日产出必须大于 0"
-
-    print(f"\n=== 3. 绝灵之地“炼精化气”兜底恢复推演（基准 {daily_bio_q:.1f} Q/天） ===")
-    print(f"{'境界':<8} {'满储量 E (Q)':<14} {'绝灵之地纯靠饮食打坐回满耗时'}")
-    for r in realms:
-        e_max = r["rho_max_q_per_cm3"] * r["volume_cm3"]
-        days = e_max / daily_bio_q
-        if days >= 365:
-            time_str = f"{days / 365.0:,.1f} 年"
-        else:
-            time_str = f"{days:.1f} 天"
-        print(f"{r['name']:<8} {e_max:<14.0f} {time_str}")
-
-    # 4. 天道渡劫能量与功德/业力清算推演
+    # 3. 天道渡劫能量与功德/业力清算推演
     trib = data["laws"]["tribulation"]
     c_eta = trib["impurity_multiplier_c_eta"]
     c_k = trib["karma_multiplier_c_k"]
@@ -165,13 +168,14 @@ def verify_and_report(data: dict) -> None:
     k_map = trib["base_k_by_transition"]
     assert 0.5 <= merit_floor < 1.0, "功德天劫减免下限不合理（不可归零）"
 
-    print("\n=== 4. 相变天劫能量推演（功德 K=-1 vs 清白 K=0 vs 业力 K=1） ===")
+    print("\n=== 3. 相变天劫能量推演（功德 K=-1 vs 清白 K=0 vs 业力 K=1） ===")
     print(f"{'破境节点':<12} {'基础系数':<10} {'功德下限(Q)':<15} {'清白渡劫(Q)':<15} {'业力K=1(Q)':<15} {'清白TNT当量'}")
     transitions = [
         ("结丹（筑基→金丹）", "golden_core", realms[1]),
         ("结婴（金丹→元婴）", "nascent_soul", realms[2]),
         ("化神（元婴→化神）", "deity_transformation", realms[3]),
         ("飞升（化神→灵界）", "mortal_ascension", realms[4]),
+        ("炼虚（化神→炼虚）", "void_refining", realms[4]),
         ("合体（炼虚→合体）", "body_integration", realms[5]),
         ("大乘（合体→大乘）", "mahayana", realms[6]),
         ("飞升（大乘→流出）", "spirit_ascension", realms[7]),
@@ -188,23 +192,39 @@ def verify_and_report(data: dict) -> None:
         tnt_str = f"{tnt_kg / 1000:.2f} 吨" if tnt_kg >= 1000 else f"{tnt_kg:.2f} kg"
         print(f"{label:<12} {k_base:<10.2f} {e_merit:<15.0f} {e_clean:<15.0f} {e_karma:<15.0f} {tnt_str}")
 
-    # 断言 5：气运、换能、不可克隆、天劫活性对象与绑定原语硬约束校验
-    luck = data["laws"]["luck"]
-    assert 0.0 < luck["max_probability_shift"] <= 0.15, "气运概率偏置超出写实克制上限 (0.15)"
-    assert luck["zero_sum_conserved"] is True, "气运必须满足全域零和守恒"
+    # 断言 5：不设超自然气运外挂、公理边界、不可克隆、天劫活性对象与绑定原语硬约束校验
+    assert "luck" not in data["laws"], "本世界不设独立超自然气运概率场（防止维度失控与隐性开挂）"
+
+    pb = data["laws"]["phase_barrier"]
+    assert pb["strict_positive_impurity_penalty"] is True, "定律三必须要求杂质惩罚 beta > 0"
+    assert len(pb["coupled_dimensions"]) == 4, "定律三必须显式耦合 rho/E、S、C/I、T 四个维度"
+    b_lo, b_hi = pb["typical_engineering_beta_range"]
+    assert 0.0 < b_lo <= pb["reference_beta"] <= b_hi, "定律三工程参考 beta 范围不合法"
+
+    ov = data["laws"]["overload"]
+    assert ov["strict_superlinear_damage"] is True, "超载损伤必须严格超线性 (n > 1)"
+    ov_lo, ov_hi = ov["typical_engineering_exponent_range"]
+    assert 1.0 < ov_lo <= ov["reference_exponent"] <= ov_hi, "超载工程拟合幂次范围不合法"
 
     trans = data["laws"]["transduction"]
-    assert 0.0 < trans["eta_work_min"] < trans["eta_work_max"] < 1.0, (
-        "换能效率必须严格满足 0 < min < max < 1（遵守定律二耗散律）"
+    assert trans["strict_sub_unity_eta_required"] is True, "定律四必须要求 0 < eta_work < 1"
+    assert 0.0 < trans["typical_engineering_eta_min"] < trans["typical_engineering_eta_max"] < 1.0, (
+        "工程参考换能效率区间必须严格满足 0 < min < max < 1（遵守定律二耗散律）"
     )
 
     assert data["laws"]["spirit_sense"]["no_lossless_cloning"] is True, "必须启用活性意识不可无损克隆律"
+    assert data["laws"]["spirit_sense"]["irreversible_identity_decoherence"] is True, (
+        "定律四必须显式声明活性意识同一性不可完全纠错约束（C3 有限寿元的公理前提）"
+    )
     assert data["laws"]["tribulation"]["requires_active_negentropic_agent"] is True, (
         "天劫必须仅观测活性逆熵奇点，避免死物灵石招劫"
     )
+    assert data["laws"]["tribulation"]["global_load_dimensionless_via_plane_cycle"] is True, (
+        "位面负载 Omega 必须按位面特征周期 tau_plane 无量纲化，避免量纲错误"
+    )
     bind = data["laws"]["binding"]
-    assert 0.0 < bind["stranger_rejection_mu"] < bind["owner_signature_mu"] <= 1.0, (
-        "认主签名阻抗匹配极值不合法"
+    assert bind["strict_signature_asymmetry_required"] is True, (
+        "认主签名必须满足相位匹配非对称公理 (0 < mu_stranger << mu_owner <= 1)"
     )
 
     # 断言 0：定律零（现实基础物理继承与局域光速上限）校验
@@ -214,13 +234,13 @@ def verify_and_report(data: dict) -> None:
     assert bp["local_signal_and_matter_speed_le_c"] is True, "局域传播速度必须受光速 c 约束"
     assert bp["fundamental_constant_rewriting_allowed"] is False, "严禁改写基础物理常数"
 
-    # 断言 6：空间域与位面拓扑（四参数空间泡模型）及跨位面时间同步校验
+    # 断言 6：空间域与位面拓扑（四参数空间泡模型）及跨位面时间 1:1 同步校验
     topo = data["laws"]["spatial_topology"]
-    assert topo["inter_plane_time_ratio_min"] <= topo["baseline_inter_plane_time_sync"] <= topo["inter_plane_time_ratio_max"], (
-        "主位面基准时间流速比超出允许区间"
-    )
     assert math.isclose(topo["baseline_inter_plane_time_sync"], 1.0, rel_tol=1e-9), (
-        "主位面基准时间流速必须默认为 1:1，防止跨界功率套利"
+        "主位面基准时间流速必须严格 1:1，防止跨界功率套利"
+    )
+    assert topo["sigma_core_anchor"] == "focus_rho_max_q_per_cm3", (
+        "固有空间应力 sigma_core(n) 必须锚定能级聚焦密度 focus_rho_max_q_per_cm3"
     )
     assert data["laws"]["vein_tide"]["time_varying_flux_enabled"] is True, "必须开启时变灵脉通量接口"
 
@@ -235,26 +255,56 @@ def verify_and_report(data: dict) -> None:
         "平行魔界空间刚度超出灵界同级上限"
     )
 
-    print("\n=== 5. 空间域与位面拓扑（四参数空间泡）校验 ===")
+    print("\n=== 4. 空间域与位面拓扑（四参数空间泡）校验 ===")
     print(f"{'空间域':<22} {'本源模式':<20} {'空间刚度(Q/cm³)':<18} {'参考纯度':<10} {'可安全容纳上限'}")
     for d in data["spatial_domains"]:
         rig = d["rigidity_q_per_cm3"]
-        assert topo["inter_plane_time_ratio_min"] <= d["baseline_time_rate_ratio"] <= topo["inter_plane_time_ratio_max"], (
-            f"空间域 {d['name']} 基准时间流速比越界"
-        )
+        if d["source_mode"] == "independent_main":
+            assert math.isclose(d["baseline_time_rate_ratio"], topo["baseline_inter_plane_time_sync"], rel_tol=1e-9), (
+                f"主位面 {d['name']} 基准时间流速比必须严格 1:1 同步"
+            )
         if d["source_mode"] == "parasitic_closed":
             max_safe = "严禁活物（静态死物≤上品灵石）"
         else:
-            # 沿境界阶梯连续推进，首个 rho_max 超出刚度的境界即触发排斥/撑爆
+            # 严格对齐推论 C1：同时校验局域聚焦峰值密度 focus_rho_max 与单体核心总能上限
+            max_e_cap = (
+                mortal_max_e
+                if d["id"] == "mortal_realm"
+                else (spirit_max_e if d["id"] in ("spirit_realm", "parallel_demonic_realm") else float("inf"))
+            )
             max_safe = "无"
             for r in realms:
-                if r["rho_max_q_per_cm3"] <= rig:
+                e_max_r = r["rho_max_q_per_cm3"] * r["volume_cm3"]
+                if r["focus_rho_max_q_per_cm3"] <= rig and e_max_r <= max_e_cap:
                     max_safe = r["name"]
                 else:
                     break
         print(f"{d['name']:<20} {d['source_mode']:<20} {rig:<18,.0f} {d['bg_purity_ref']:<10.2f} {max_safe}")
 
-    print("\n[PASS] 第 0 层 v1.4 所有现实物理继承、连续性、阈值边界、热力学无套利、信息不可克隆、稳态控制与位面拓扑断言全部通过。")
+    # 断言 7：推论 C1 个体三态准入验算（同一元婴：满储 / 空蓝 / 外部空间屏蔽进入残破秘境）
+    secret_rig = domains["low_secret_realm"]["rigidity_q_per_cm3"]  # 5,000 Q/cm^3
+    nascent = next(r for r in realms if r["id"] == "nascent_soul")
+    sigma_core_ns = nascent[topo["sigma_core_anchor"]]  # 50,000 Q/cm^3
+
+    def can_enter_domain(rho_peak: float, sigma_core: float, rig_limit: float, shield_ratio: float = 1.0) -> bool:
+        sigma_eff = sigma_core * shield_ratio
+        peak_eff = min(rho_peak, sigma_eff) if shield_ratio < 1.0 else rho_peak
+        return max(peak_eff, sigma_eff) <= rig_limit
+
+    assert can_enter_domain(nascent["rho_max_q_per_cm3"], sigma_core_ns, secret_rig) is False, (
+        "满储元婴必须被残破秘境拒入"
+    )
+    assert can_enter_domain(0.0, sigma_core_ns, secret_rig) is False, (
+        "空蓝元婴因固有空间应力 sigma_core 超限仍必须被残破秘境拒入"
+    )
+    assert can_enter_domain(nascent["rho_min_q_per_cm3"], sigma_core_ns, secret_rig) is False, (
+        "初期元婴（实时密度 2,000）因 sigma_core 超限必须被残破秘境拒入"
+    )
+    assert can_enter_domain(nascent["rho_max_q_per_cm3"], sigma_core_ns, secret_rig, shield_ratio=0.08) is True, (
+        "外部空间屏蔽器压低外露应力至 <= 5,000 后应允许元婴准入"
+    )
+
+    print("\n[PASS] 第 0 层 v1.5 所有现实物理继承、连续性、阈值边界、热力学无套利、信息双约束、无量纲负载、个体准入与位面拓扑断言全部通过。")
 
 
 if __name__ == "__main__":

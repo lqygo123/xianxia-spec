@@ -1,4 +1,4 @@
-# 第 1 层：物性常数与耦合关系（v1.1 极简本质版｜单一数据源）
+# 第 1 层：物性常数与耦合关系（v1.2 极简本质版｜单一数据源）
 # 原则：剔除无下游方程引用的网游数值倍率表；仅保留被第 2–5 层直接调用的客观物理参数。
 # 结构：1. 灵能耦合通道与转化  2. 硬件承载与生命形态  3. 吸收耦合与功法换能  4. 时空操作成本
 
@@ -69,10 +69,11 @@ variant_elements:
     physical_channel: "长程电磁场与磁化耦合通道"
     requires_extreme_environment: true
 
-# 1.3 无相本源态（剥离通道偏置的高纯对称态；低阶强修能耗高，化神/灵界自然收敛）
+# 1.3 无相本源态（须同时满足：频谱去偏置调制 kappa_debias + 熵纯度 >= 0.96）
 origin_dao:
   min_purity: 0.96
   target_purity: 0.98
+  debias_conversion_kappa: 0.75   # 剥离单通道频谱偏置转为对称无相态的通用参考调制效率
 
 # 1.4 异种高熵灵气谱系（不新增守恒律；仅保留基准纯度 eta_0 与第 0 层冲击靶标，剔除经验倍率）
 exotic_qi:
@@ -99,78 +100,58 @@ exotic_qi:
 # 板块二：硬件承载与生命形态（对应第 0 层载体硬件 S_core / S_chan / S_body）
 # ==============================================================================
 
-# 2.1 非生物灵材硬件承载刻度（器胚、符纸、阵基的局部强度极限）
-# 遵循局部击穿铁律：堆体积不提高 rho_max 与 J_max，不能越阶；仅大型并联阵法可降压分流
-# 孕育机制：普通矿物/妖骨在高 rho_env 灵脉中经漫长地质退火（定律二不可压缩时间）缓慢晶格重构而成
+# 2.1 非生物灵材硬件承载模型（零重复手填常数：全部由第 0 层能级枚举表 level 1..8 自动推导）
+# 推导律：
+#   rho_max(n) = realm[n].focus_rho_max_q_per_cm3       （局域击穿密度上限，堆体积不能越阶）
+#   P_max(n)   = realm[n].E_max / tau_d                 （单件成型单元基准功率上限，与外观尺寸解耦）
+#   mu(n)      = 1 - mu_defect_coeff_k * sqrt(1 - eta_n)（由能级晶格缺陷率导出的参考传导率）
+# 孕育机制：普通矿物/妖骨在高 rho_env 灵脉中经漫长地质退火（定律三 T_anneal）缓慢晶格重构而成
 material_physics:
   local_breakdown_prevents_volume_bypass: true
   genesis_requires_high_rho_and_annealing_time: true
-  reference_injection_area_cm2: 10.0
+  nucleation_uses_internal_enriched_rho: true   # 成核截断判定晶核内部富集密度 rho_core（非环境空气 rho_env）
+  mu_defect_coeff_k: 0.85
 
 spirit_materials:
   - id: "tier1_qi_refining"
     name: "凡铁/百炼精钢/灵竹"
     tier_label: "一阶（炼气）"
     matched_realm_id: "qi_refining"
-    rho_max_q_per_cm3: 1.0
-    j_max_q_per_s_per_cm2: 2.5
-    typical_mu: 0.45
     realm_tier: "mortal"
   - id: "tier2_foundation"
     name: "灵铁/百年灵木/基础灵玉"
     tier_label: "二阶（筑基）"
     matched_realm_id: "foundation"
-    rho_max_q_per_cm3: 20.0
-    j_max_q_per_s_per_cm2: 40.0
-    typical_mu: 0.65
     realm_tier: "mortal"
   - id: "tier3_golden_core"
     name: "玄铁/千年灵玉/结丹妖骨"
     tier_label: "三阶（金丹）"
     matched_realm_id: "golden_core"
-    rho_max_q_per_cm3: 4000.0
-    j_max_q_per_s_per_cm2: 800.0
-    typical_mu: 0.78
     realm_tier: "mortal"
   - id: "tier4_nascent_soul"
     name: "秘银精金/寒髓晶/元婴妖骨"
     tier_label: "四阶（元婴）"
     matched_realm_id: "nascent_soul"
-    rho_max_q_per_cm3: 50000.0
-    j_max_q_per_s_per_cm2: 15000.0
-    typical_mu: 0.86
     realm_tier: "mortal"
   - id: "tier5_deity_transformation"
     name: "虚空晶/星辰精金/化神灵材"
     tier_label: "五阶（化神）"
     matched_realm_id: "deity_transformation"
-    rho_max_q_per_cm3: 1000000.0
-    j_max_q_per_s_per_cm2: 300000.0
-    typical_mu: 0.91
     realm_tier: "mortal"
   - id: "tier6_void_refining"
     name: "太虚空金/灵界玄晶/炼虚妖骨"
     tier_label: "六阶（炼虚）"
     matched_realm_id: "void_refining"
-    rho_max_q_per_cm3: 2000000.0
-    j_max_q_per_s_per_cm2: 6000000.0
-    typical_mu: 0.94
     realm_tier: "spirit"
   - id: "tier7_body_integration"
     name: "太乙仙金/万年灵髓/合体神骨"
     tier_label: "七阶（合体）"
     matched_realm_id: "body_integration"
-    rho_max_q_per_cm3: 5000000.0
-    j_max_q_per_s_per_cm2: 150000000.0
-    typical_mu: 0.96
     realm_tier: "spirit"
   - id: "tier8_mahayana"
     name: "本源神金/大乘极品神料"
     tier_label: "八阶（大乘）"
     matched_realm_id: "mahayana"
-    rho_max_q_per_cm3: 20000000.0
-    j_max_q_per_s_per_cm2: 3000000000.0
-    typical_mu: 0.98
     realm_tier: "spirit"
 
 # 2.2 生物硬件向量（5 维正交）与频谱天线模型（灵根）
@@ -242,45 +223,50 @@ bloodline_inheritance:
 # ==============================================================================
 
 # 3.1 外部吸纳阻抗匹配模型：mu = base_interface_mu * kappa_channel * sig_mu
-# 消除重复常数：通道系数直接复用 1.1 节 element_conversion_matrix，排异签名直接复用 physics.yaml 的 stranger_rejection_mu
+# 通道系数复用 1.1 节 element_conversion_matrix；签名相位耦合参考值承接第 0 层 Sig 公理
 impedance_model:
   base_interface_mu: 0.92          # 人体经脉吸纳外部灵能的基础接口耦合率（~8% 固有折损）
   neutral_source_kappa: 0.85       # 无属性标准灵石等效通道耦合系数
+  owner_signature_mu: 0.95         # 认主/深度祭炼匹配相位参考耦合系数
   raw_bio_imprint_sig_mu: 0.30     # 未配平异种妖丹残余生物印记的签名耦合系数
+  stranger_rejection_sig_mu: 0.10  # 强排异签名（死敌/他人本命灵力）参考耦合系数
 
 # 3.2 功法与术式连续工程优化前沿的 4 个典型参考锚点（非固定四品阶，随文明技术迭代演进）
-# 严格遵守第 0 层定律二热力学底线：eta_work <= 0.85 且 alpha_modifier >= 1.00
+# 第 0 层宇宙红线仅锁定 0 < eta_work < 1 且 alpha_eff > 0；
+# 当前常规工程体系渐近边界位于 eta_work ~ 0.85、alpha_eff ~ 0.35（逼近此边界时算力与硬件代价急剧发散）
 art_and_spell_tiers:
   - id: "crude"
     name: "粗劣/早期参考点"
     eta_work: 0.28
-    alpha_modifier: 1.65
+    alpha_eff: 0.58
     sense_cost_mult: 0.80
   - id: "standard"
     name: "常规/普及参考点"
     eta_work: 0.48
-    alpha_modifier: 1.35
+    alpha_eff: 0.47
     sense_cost_mult: 1.00
   - id: "refined"
     name: "精妙/优化参考点"
     eta_work: 0.68
-    alpha_modifier: 1.18
+    alpha_eff: 0.41
     sense_cost_mult: 1.40
   - id: "apex"
     name: "极致/前沿参考点"
     eta_work: 0.82
-    alpha_modifier: 1.05
+    alpha_eff: 0.37
     sense_cost_mult: 2.00
 
 # ==============================================================================
-# 板块四：时空操作成本（对应第 0 层 3.6 节空间泡拓扑与跨界时间 1:1 同步）
+# 板块四：时空操作成本（对应第 0 层 3.1 节空间泡拓扑与跨界时间 1:1 同步）
 # ==============================================================================
 
 spacetime_costs:
   spatial_warp:
-    # E_warp = k_space * m_eff * (d_km ** 1.5) + max(0, delta_U_pot + delta_E_k) + E_barrier
+    # E_warp = m_eff * (e0 + k_space * d_km^gamma) + max(0, delta_U_pot + delta_E_k) + E_barrier
     # m_eff 必须包含随身寄生空间泡(储物袋)内全部质量；落点仅允许等体积低压流体置换（禁穿固体/护罩）
-    k_space_q_per_kg_km_exp: 0.05  # 固定锚定传送阵系数
+    # 正的起跳激活能 e0 封死“无限短跳分段套利到 0 能耗”，并自然导出唯一最优中继步长 d*
+    e0_startup_q_per_kg: 250.0     # 单次撕开/闭合空间接口的固定起跳激活能（校准基准 -> d* ~ 464 km）
+    k_space_q_per_kg_km_exp: 0.05  # 固定锚定传送阵距离形变系数
     free_teleport_multiplier: 10.0 # 无锚点个人徒手瞬移能耗倍率
     distance_exponent: 1.5
     min_free_teleport_rho_q_per_cm3: 10000.0  # 元婴后期/化神门槛
