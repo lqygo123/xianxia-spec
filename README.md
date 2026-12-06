@@ -50,7 +50,9 @@ xianxia-spec/
 │   ├── appendix-01-yield-scaling.md # [番外 01] 当量与破坏尺度对照
 │   ├── appendix-02-mobility-and-modern-warfare.md # [番外 02] 人界飞行、神识、防御与现代武器对抗
 │   ├── appendix-03-civilization-breakthroughs.md # [番外 03] 文明级科技破局与合法“物理外挂”备忘
-│   └── appendix-04-scale-benchmark-and-mortal-comparison.md # [番外 04] 全八境体量校准、凡人军力对抗与古典修仙对标
+│   ├── appendix-04-scale-benchmark-and-mortal-comparison.md # [番外 04] 全八境体量校准、凡人军力对抗与古典修仙对标
+│   ├── appendix-05-five-spirit-root-late-game.md # [番外 05] 五灵根的高阶宽带天线红利推论
+│   └── appendix-06-game-design-concept.md # [番外 06] 游戏化设计构想：尺度升维开放世界（B→A→C）
 ├── data/                          # 单一数据源（YAML 参数表）
 │   ├── physics.yaml               # [已定稿] 第0层底层物理常数、相变临界点与空间泡拓扑
 │   └── elements_races.yaml        # [已定稿] 第1层五行、异种灵气、灵材、灵根与种族常数
