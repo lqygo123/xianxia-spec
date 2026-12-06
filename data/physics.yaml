@@ -12,6 +12,12 @@ units:
     symbol: "Q"
     si_kj_per_q: 10.0             # 1 Q = 10 kJ
     tnt_kg_per_q: 0.002390057     # 1 kg TNT = 4184 kJ = 418.4 Q
+  primitives_schema:
+    # 引擎级四分 Schema：严格区分独立状态(State) / 导出观测量(Derived) / 过程流量(Flux) / 空间边界(Boundary)
+    role_separated: true
+    valid_spectrum_components: ["metal", "wood", "water", "fire", "earth", "origin"]
+    impurity_components: ["inert_ambient", "corrosive_sha", "emotion_wish"]
+    effective_volume_decoupled_from_apparent: true # 修士储能核与法宝的有效约束容积 V 不等同于外观物理体积 V_app
 
 laws:
   baseline_physics:
@@ -35,6 +41,9 @@ laws:
     # 势垒形式: E_barrier = E_base * (1 + beta_n * (1 - eta)) * catalyst_factor
     # 宇宙公理仅锁定 beta_n > 0 与 0 < catalyst_factor <= 1；下列为常规人界工程参考范围
     unified_transition_master_equation: true
+    competing_failure_branching_enabled: true   # 单核相干跃迁 (N=1) 引入竞争失稳速率 Gamma_fail，锁死分支比上限
+    multi_step_annealing_deterministic_limit: true # 宏观灵材/灵药 (N>>1) 按 Erlang 大数定律收敛为确定性累积退火 d(xi)/dt=Gamma_anneal
+    rho_evaluates_local_condensed_density: true # 主方程 rho 恒指相变点局域凝聚密度（rho_focus / rho_core）
     hard_bandgap_cutoff: true
     strict_positive_impurity_penalty: true
     coupled_dimensions: ["rho_E", "S_core_chan_body", "C_bw_stab_I", "T_lifespan_anneal"]
@@ -77,6 +86,7 @@ laws:
       spirit_ascension: 1.00     # 大乘飞升流出边界天劫
     global_calamity_enabled: true # 全界量劫（位面导出负载度 Omega 越过临界阈值触发全局出清）
     global_load_dimensionless_via_plane_cycle: true # Omega 按位面特征周期 tau_plane 无量纲化，与时间单位无关
+    karma_dimensionless_via_plane_cycle: true       # 因果 K 按事件无量纲偏移或 tau_plane 归一化积分定义，无时间量纲
     loose_immortal_periodic_tribulation: true # 散仙无肉身缓冲，须承受周期性天劫
 
   spirit_sense:
@@ -93,9 +103,10 @@ laws:
     strict_signature_asymmetry_required: true  # 必满足 0 < mu_stranger << mu_owner <= 1
 
   transduction:
-    # 定律四：换能律 E_work = eta_work * E
-    # 宇宙公理仅锁定 0 < eta_work < 1（严禁无损耗换能）；下列为常规人界工程参考区间
+    # 定律四：顺向做功 E_work = eta_work * E_valid；逆向合成 E_valid = eta_rev * W_avail（仅可用功/自由能）
+    # 宇宙公理仅锁定 0 < eta_work < 1 且逆向须消耗可用功（严禁第一、第二类跨池永动机）；下列为常规人界工程参考区间
     strict_sub_unity_eta_required: true
+    reverse_synthesis_requires_available_work: true # 逆向合成输入须为可用功/自由能 W_avail，同温热库产出严格为 0
     typical_engineering_eta_min: 0.15    # 粗劣/残缺术式工程参考下界
     typical_engineering_eta_max: 0.85    # 人界前沿功法工程渐近参考（逼近此值时算力成本发散）
 

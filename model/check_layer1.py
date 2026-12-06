@@ -202,8 +202,10 @@ def verify_and_report() -> None:
     td = l1["spacetime_costs"]["temporal_dilation"]
     assert sw["includes_nested_pocket_mass"] is True, "折跃必须计入储物袋嵌套质量，堵死跨洲套娃货运漏洞"
     assert sw["disallows_solid_or_shield_telefrag"] is True, "折跃严禁穿入固体或高密度护体灵罩"
+    assert sw["uses_vector_velocity_diff"] is True, "折跃动能调制必须使用速度矢量差，覆盖跨经度自转反向"
     assert td["time_reversal_allowed"] is False, "严禁允许时间倒流！"
     assert td["absolute_time_freeze_reachable"] is False, "绝对时间静止功耗必须发散不可达！"
+    assert td["closed_boundary_no_power_amplification"] is True, "时间阵须全封闭，严禁作为向外白嫖功率的放大器"
     assert math.isclose(
         td["inter_plane_baseline_time_ratio"],
         phys["laws"]["spatial_topology"]["baseline_inter_plane_time_sync"],
@@ -260,40 +262,43 @@ def verify_and_report() -> None:
         "100x 时间减速功耗必须远高于 10x 加速！"
     )
 
-    # 6. 端到端 100 Q 原料（纯度 0.60）双池记账守恒验算
+    # 6. 端到端 100 Q 原料（纯度 0.60）双池记账守恒验算（对任意废热/杂气分流比 f_heat 均严格守恒）
     print("\n=== 7. 端到端双池记账守恒校验（100 Q 原料 @ 纯度 0.60 -> 吸纳 -> 提纯 -> 施法） ===")
     e_raw_tot = 100.0
     eta0 = 0.60
     e_v0 = e_raw_tot * eta0          # 60.0 Q 有效净灵能
     e_imp0 = e_raw_tot * (1.0 - eta0) # 40.0 Q 伴生杂气
     mu_case = base_mu * im_cfg["neutral_source_kappa"] * 1.0  # ~0.782
-    e_v1 = e_v0 * mu_case
-    e_noise1 = e_v0 * (1.0 - mu_case)
-    heat_intake = 0.5 * e_noise1     # 一半化为经脉废热离开灵能账
-    imp_added = 0.5 * e_noise1       # 一半退化为额外杂气
-    e_imp1 = e_imp0 + imp_added
-    eta1 = e_v1 / (e_v1 + e_imp1)
-
     std_art = next(a for a in l1["art_and_spell_tiers"] if a["id"] == "standard")
     eta2 = 0.85
-    y_pur = purification_yield(eta1, eta2, std_art["alpha_eff"])
-    e_v2 = e_v1 * y_pur
-    e_imp2 = e_v2 * (1.0 - eta2) / eta2
-    pur_out_total = (e_v1 - e_v2) + (e_imp1 - e_imp2)  # 提纯废热 + 外排浊气
 
-    eta_w_std = std_art["eta_work"]
-    e_work = e_v2 * eta_w_std
-    cast_loss = e_v2 * (1.0 - eta_w_std) + e_imp2      # 施法废热 + 散逸杂气
+    for f_heat in [0.2, 0.5, 0.8]:
+        e_v1 = e_v0 * mu_case
+        e_noise1 = e_v0 * (1.0 - mu_case)
+        heat_intake = f_heat * e_noise1
+        imp_added = (1.0 - f_heat) * e_noise1
+        e_imp1 = e_imp0 + imp_added
+        eta1 = e_v1 / (e_v1 + e_imp1)
 
-    total_accounted = heat_intake + pur_out_total + e_work + cast_loss
-    assert math.isclose(total_accounted, e_raw_tot, rel_tol=1e-12), (
-        f"端到端能量账不平: {total_accounted} != {e_raw_tot}"
-    )
-    print(
-        f"  原始 100.0 Q (净 60.0 + 杂 40.0) -> 吸纳后净 {e_v1:.1f} Q (纯度 {eta1:.2f}, 废热 {heat_intake:.1f} Q) "
-        f"-> 提纯至 0.85 得净 {e_v2:.1f} Q (排出 {pur_out_total:.1f} Q) "
-        f"-> 常规施法做功 {e_work:.1f} Q (耗散 {cast_loss:.1f} Q) | 合计={total_accounted:.1f} Q"
-    )
+        y_pur = purification_yield(eta1, eta2, std_art["alpha_eff"])
+        e_v2 = e_v1 * y_pur
+        e_imp2 = e_v2 * (1.0 - eta2) / eta2
+        pur_out_total = (e_v1 - e_v2) + (e_imp1 - e_imp2)
+
+        eta_w_std = std_art["eta_work"]
+        e_work = e_v2 * eta_w_std
+        cast_loss = e_v2 * (1.0 - eta_w_std) + e_imp2
+
+        total_accounted = heat_intake + pur_out_total + e_work + cast_loss
+        assert math.isclose(total_accounted, e_raw_tot, rel_tol=1e-12), (
+            f"端到端能量账不平 (f_heat={f_heat}): {total_accounted} != {e_raw_tot}"
+        )
+        if math.isclose(f_heat, 0.5):
+            print(
+                f"  原始 100.0 Q (净 60.0 + 杂 40.0) -> 吸纳后净 {e_v1:.1f} Q (纯度 {eta1:.2f}, 废热 {heat_intake:.1f} Q) "
+                f"-> 提纯至 0.85 得净 {e_v2:.1f} Q (排出 {pur_out_total:.1f} Q) "
+                f"-> 常规施法做功 {e_work:.1f} Q (耗散 {cast_loss:.1f} Q) | 合计={total_accounted:.1f} Q"
+            )
 
     print("\n[PASS] 第 1 层 v1.2 极简本质版所有物理通道、损耗守恒、热力学底线、灵材承载、生物硬件、时空红线与双池记账断言全部通过。")
 

@@ -45,9 +45,8 @@
    - 任意能量流链路须通过端到端守恒校验（吸纳 → 提纯 → 施法/做功 → 废热/浊气一焦耳不漏）。
 3. **标尺归一化防高阶算爆**：
    - 无量纲稳态/惩罚项（如因果 $K$）严禁按绝对能量线性累加，必须按相对位面/自身基准归一化或按事件档位结算，避免高阶量级跃升几个数量级后公式爆炸。
-4. **记号双轨约定**：
-   - 文档公式使用标准物理符号渲染（利于激活物理学直觉）；日常讨论、笔记、YAML 与校验代码统一使用第 0 层原语表定义的 **ASCII 简写**：
-     `E / E_valid`, `rho`, `P`, `eta`, `S_core`, `S_chan`, `S_body`, `C_bw`, `C_stab`, `I_stat`, `I_circ`, `I_agent`, `Sig`, `Edge`, `rho_rig`（及导出量 `Phi`, `Omega`, `K`, `sigma_core`）。
+4. **记号双轨与引擎四分角色约定**：
+   - 文档公式使用标准物理符号渲染（利于激活物理学直觉）；日常讨论、笔记、YAML 与校验代码统一使用第 0 层原语表定义的 **ASCII 简写**，并严格区分**独立状态（`State`：`E_valid_vec`, `E_imp_vec`, `V`, `S_core`, `S_chan`, `S_body`, `C_bw`, `C_stab`, `I_stat`, `I_circ`, `I_agent`, `Sig`, `Edge`）**、**导出观测量（`Derived`：`E / E_valid`, `E_tot`, `rho`, `eta`, `sigma_core`, `Omega`, `K`）**、**过程流量（`Flux`：`P`, `Phi`）**与**空间边界（`Boundary`：`rho_rig`）**。
 
 ---
 

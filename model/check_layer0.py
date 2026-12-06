@@ -197,9 +197,33 @@ def verify_and_report(data: dict) -> None:
 
     pb = data["laws"]["phase_barrier"]
     assert pb["strict_positive_impurity_penalty"] is True, "定律三必须要求杂质惩罚 beta > 0"
+    assert pb["competing_failure_branching_enabled"] is True, "定律三必须启用竞争失稳分支比，防止活物熬时间必成"
+    assert pb["multi_step_annealing_deterministic_limit"] is True, (
+        "定律三必须区分单核跃迁 (N=1) 与宏观多步累积退火 (N>>1)，杜绝种一万株第一年抽奖出百年灵药"
+    )
+    assert pb["rho_evaluates_local_condensed_density"] is True, "定律三 rho 必须判定相变点局域凝聚密度"
     assert len(pb["coupled_dimensions"]) == 4, "定律三必须显式耦合 rho/E、S、C/I、T 四个维度"
     b_lo, b_hi = pb["typical_engineering_beta_range"]
     assert 0.0 < b_lo <= pb["reference_beta"] <= b_hi, "定律三工程参考 beta 范围不合法"
+
+    # Kramers 竞争分支比 (N=1) 与宏观多步累积退火 Erlang 极限 (N>>1) 验算
+    def kramers_p_succ(g_succ: float, g_fail: float, dt: float) -> float:
+        g_tot = g_succ + g_fail
+        return (g_succ / g_tot) * (1.0 - math.exp(-g_tot * dt))
+
+    p_live_inf = kramers_p_succ(0.3, 0.7, 10000.0)
+    assert math.isclose(p_live_inf, 0.3, rel_tol=1e-9), "活物冲关成功上限必须严格锁死在分支比 Gamma_succ/(Gamma_succ+Gamma_fail)"
+
+    # 百年灵药第 1 年 (t = 0.01 * T_anneal) 提前成熟概率：N=1 单步约 1%（可抽奖），N=100 多步 Erlang 严格 < 1e-100（不可抽奖）
+    lam_n1 = 1.0 / 100.0
+    p_year1_n1 = 1.0 - math.exp(-lam_n1 * 1.0)
+    # Erlang(k=100, rate=100/100=1.0) 在 t=1.0 时的 CDF 上界 <= (rate*t)^k / k!
+    n_steps = 100
+    rate_step = n_steps / 100.0
+    p_year1_n100_upper = ((rate_step * 1.0) ** n_steps) / math.factorial(n_steps)
+    assert p_year1_n1 > 0.009 and p_year1_n100_upper < 1e-100, (
+        "宏观多步累积退火在 t=0.01*T 处必须几乎为零，防止堆数量抽奖压缩时间"
+    )
 
     ov = data["laws"]["overload"]
     assert ov["strict_superlinear_damage"] is True, "超载损伤必须严格超线性 (n > 1)"
@@ -208,6 +232,9 @@ def verify_and_report(data: dict) -> None:
 
     trans = data["laws"]["transduction"]
     assert trans["strict_sub_unity_eta_required"] is True, "定律四必须要求 0 < eta_work < 1"
+    assert trans["reverse_synthesis_requires_available_work"] is True, (
+        "定律四逆向合成必须以可用功/自由能 W_avail 为输入，封死同温热库第二类永动机"
+    )
     assert 0.0 < trans["typical_engineering_eta_min"] < trans["typical_engineering_eta_max"] < 1.0, (
         "工程参考换能效率区间必须严格满足 0 < min < max < 1（遵守定律二耗散律）"
     )
@@ -222,12 +249,31 @@ def verify_and_report(data: dict) -> None:
     assert data["laws"]["tribulation"]["global_load_dimensionless_via_plane_cycle"] is True, (
         "位面负载 Omega 必须按位面特征周期 tau_plane 无量纲化，避免量纲错误"
     )
+    assert data["laws"]["tribulation"]["karma_dimensionless_via_plane_cycle"] is True, (
+        "因果 K 必须按无量纲事件偏移或 tau_plane 归一化积分定义，避免引入时间量纲"
+    )
     bind = data["laws"]["binding"]
     assert bind["strict_signature_asymmetry_required"] is True, (
         "认主签名必须满足相位匹配非对称公理 (0 < mu_stranger << mu_owner <= 1)"
     )
 
-    # 断言 0：定律零（现实基础物理继承与局域光速上限）校验
+    # 断言 0：引擎级原语四分 Schema、杂气组分向量守恒与定律零校验
+    schema = data["units"]["primitives_schema"]
+    assert schema["role_separated"] is True, "原语表必须严格区分 State / Derived / Flux / Boundary"
+    assert schema["effective_volume_decoupled_from_apparent"] is True, "有效约束容积 V 须与外观物理体积 V_app 解耦"
+    assert len(schema["valid_spectrum_components"]) == 6 and len(schema["impurity_components"]) == 3, (
+        "有效灵能频谱须为 6 分量，杂气组分向量须为 3 分量（惰性/阴煞/愿力）"
+    )
+    # 杂气组分向量混合守恒校验：两瓶同纯度但不同杂气（60Q净+40Q阴煞 与 60Q净+40Q愿力）混匀倒出一半，不丢成分
+    bottle_a = {"valid": 60.0, "imp": {"inert_ambient": 0.0, "corrosive_sha": 40.0, "emotion_wish": 0.0}}
+    bottle_b = {"valid": 60.0, "imp": {"inert_ambient": 0.0, "corrosive_sha": 0.0, "emotion_wish": 40.0}}
+    half_mix_valid = 0.5 * (bottle_a["valid"] + bottle_b["valid"])
+    half_mix_imp = {k: 0.5 * (bottle_a["imp"][k] + bottle_b["imp"][k]) for k in schema["impurity_components"]}
+    assert math.isclose(half_mix_valid, 60.0, rel_tol=1e-12)
+    assert math.isclose(half_mix_imp["corrosive_sha"], 20.0, rel_tol=1e-12)
+    assert math.isclose(half_mix_imp["emotion_wish"], 20.0, rel_tol=1e-12)
+    assert math.isclose(sum(half_mix_imp.values()), 40.0, rel_tol=1e-12)
+
     bp = data["laws"]["baseline_physics"]
     assert bp["inherits_classical_and_relativistic_physics"] is True, "必须默认继承现实基础物理学"
     assert math.isclose(bp["speed_of_light_m_per_s"], 299792458.0, rel_tol=1e-9), "光速上限 c 不准确"

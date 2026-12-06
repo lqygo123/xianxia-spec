@@ -272,9 +272,11 @@ spacetime_costs:
     min_free_teleport_rho_q_per_cm3: 10000.0  # 元婴后期/化神门槛
     includes_nested_pocket_mass: true
     disallows_solid_or_shield_telefrag: true
+    uses_vector_velocity_diff: true          # 按参考系速度矢量差 0.5*m*||v2-v1||^2 结算动量转向动能
   temporal_dilation:
     time_reversal_allowed: false
     absolute_time_freeze_reachable: false
+    closed_boundary_no_power_amplification: true # 跨时间边界频移由阵法承担，不可向外白嫖 tau 倍功率输出
     inter_plane_baseline_time_ratio: 1.0   # 主位面间基准时间流速 1:1，防止跨界功率套利
     # 对称功耗公式：P_time (Q/day) = k_time * (max(tau, 1/tau) - 1)^2 * volume_m3
     k_time_q_per_day_per_m3: 500.0

@@ -6,9 +6,9 @@
 
 ## 1. 统一数学底座：一切瓶颈皆主方程因子的失配
 
-按第 0 层定律三，任意系统从稳态能级 $n$ 跃迁至 $n+1$ 的跃迁速率 $\Gamma_{n \to n+1}$ 与窗口 $\Delta t$ 内成功率由统一主方程决定：
+按第 0 层定律三，修士丹田破境属**单核相干跃迁（$N = 1$）**——临界晶核一旦越过势垒即触发整体雪崩相变，故其正向跃迁速率 $\Gamma_{\text{succ}}$ 与窗口 $\Delta t$ 内成功概率由竞争逃逸分支比决定（区别于百年灵药/千年灵矿的 $N \gg 1$ 多步确定性累积退火 $d\xi/dt = \Gamma_{\text{anneal}}$）：
 
-$$\Gamma_{n \to n+1} = \nu_n \cdot \Theta\!\left(\rho - \rho_c^{(n)}\right) \cdot \mathcal{M}(S,\; C) \cdot \exp\!\left(-\frac{E_{\text{barrier}}^{(n)}}{E_{\text{drive}}}\right), \qquad P_{\text{succ}}(\Delta t) = 1 - e^{-\Gamma_{n \to n+1}\Delta t}$$
+$$\Gamma_{\text{succ}} = \nu_n \cdot \Theta\!\left(\rho - \rho_c^{(n)}\right) \cdot \mathcal{M}(S,\; C) \cdot \exp\!\left(-\frac{E_{\text{barrier}}^{(n)}}{E_{\text{drive}}}\right), \qquad P_{\text{succ}}(\Delta t) = \frac{\Gamma_{\text{succ}}}{\Gamma_{\text{succ}} + \Gamma_{\text{fail}}} \cdot \Big(1 - e^{-(\Gamma_{\text{succ}} + \Gamma_{\text{fail}})\Delta t}\Big)$$
 
 其中激活势垒 $E_{\text{barrier}}^{(n)} = E_{\text{base}}^{(n)} \cdot \big(1 + \beta_n (1 - \eta)\big) \cdot \gamma_{\text{cat}}$，协同矩阵元 $\mathcal{M}(S, C) = \Phi_S(S_{\text{core}}, S_{\text{chan}}, S_{\text{body}}) \cdot \Phi_C(C_{\text{bw}}, C_{\text{stab}})$。
 

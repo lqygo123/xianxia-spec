@@ -6,24 +6,35 @@
 
 # 第一部分：公理内核（Axioms & Primitives）
 
-## 1. 底层基本原语
+## 1. 底层基本原语（引擎级四分 Schema）
 
-本世界不存在网游式的“等级面板”或“品阶属性加成”。一切修仙现象均由以下正交的底层物理量与状态原语描述：
+本世界不存在网游式的“等级面板”或“品阶属性加成”。为确保任何实体（灵石、法宝、灵药、修士、空间泡）均可无歧义实例化、绝不重复存值，底层物理量严格按**独立状态（`State`）、导出观测量（`Derived`）、过程流量（`Flux`）与空间边界（`Boundary`）**四类划分：
 
-| 类别 | 物理量 / 原语 | 数学符号 | ASCII 简写 | 基本单位 / 维度 | 物理定义与工程含义 |
+### 1.1 实体独立状态（`State` —— 对象在时刻 $t$ 真正持有的最小正交集合）
+
+| 分组 | 状态量 | 数学符号 | ASCII 简写 | 基本单位 / 维度 | 物理定义与工程含义 |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| **能量层** | **灵能总量** | $E$ | `E` / `E_valid` | `Q`（灵 / Qi） | 可做功能量。锚定 **$1\text{ Q} = 10\text{ kJ}$**（约 $2.39\text{ g}$ TNT 当量）。**唯一记账口径**：原始灵能总量为 $E_{\text{tot}} = E_{\text{valid}} + E_{\text{imp}}$（有效净灵能 + 实体化高熵浊气/杂质）；**本文及数据表标称的储量、灵石与能耗 $E$ 默认一律指有效净灵能 $E_{\text{valid}}$**。 |
-| | **灵能频谱密度** | $\vec{\rho}$ | `rho` | `Q/cm³`（凝聚态）<br>`Q/m³`（环境态） | 带属性分量的能量密度向量 $\vec{\rho} = (\rho_{\text{金}}, \rho_{\text{木}}, \rho_{\text{水}}, \rho_{\text{火}}, \rho_{\text{土}}, \rho_{\text{无相}})$，总密度 $\rho = \|\vec{\rho}\|_1$。$1\text{ Q/cm}^3 = 10^6\text{ Q/m}^3$。决定相态、压强与属性响应。 |
-| | **吞吐功率** | $P$ | `P` | `Q/s`（爆发）<br>`Q/day`（吐纳） | 单位时间吸入、输运或释放的灵能。 |
-| | **灵能纯度** | $\eta$ | `eta` | 无量纲 $(0, 1]$ | $\eta = E_{\text{valid}} / (E_{\text{valid}} + E_{\text{imp}})$，剩余 $1-\eta$ 为实体化退化杂灵气/浊气占比。 |
-| **硬件层** | **载体结构 $S$（三分）** | $S_{\text{core}}$<br>$S_{\text{chan}}$<br>$S_{\text{body}}$ | `S_core`<br>`S_chan`<br>`S_body` | 承载阈值与衰减率 | • **$S_{\text{core}}$（储能核骨架）**：丹田/灵池/金丹固态晶格，决定相态与容量上限；耗空 $E$ 时骨架仍在，**仅当骨架崩解降维才叫“跌境”**。<br>• **$S_{\text{chan}}$（输运通道）**：经脉/灵纹回路，决定最大功率 $P_{\max}$。<br>• **$S_{\text{body}}$（生命基座）**：气血代谢与肉身活性，决定寿元与修复基线。<br>*三者解耦：经脉尽断（$P_{\max}=0$）、金丹完好、灵力充盈可同时成立。* |
-| **信息层** | **神识心智 $C$（二分）** | $C_{\text{bw}}$<br>$C_{\text{stab}}$ | `C_bw`<br>`C_stab` | 带宽 `m` / 并发度<br>无量纲稳态 | • **$C_{\text{bw}}$（神识带宽）**：探测半径 $R_{\text{sense}}$、多线并发御器、精细微操算力。<br>• **$C_{\text{stab}}$（识海稳态/道心）**：信息结构的抗干扰、抗幻术、抗搜魂与抗心魔能力。<br>*二者正交：可看得远、分心御剑（高 $C_{\text{bw}}$），却识不破幻象、扛不住心魔（低 $C_{\text{stab}}$）。* |
-| | **信息形态 $\mathcal{I}$（三态）** | $\mathcal{I}_{\text{static}}$<br>$\mathcal{I}_{\text{circuit}}$<br>$\mathcal{I}_{\text{agent}}$ | `I_stat`<br>`I_circ`<br>`I_agent` | 换能效率 $\eta_{\text{work}}$<br>算力需求 $C_{\text{req}}$ | • **静态信息 $\mathcal{I}_{\text{static}}$**：只读快照（玉简、丹方、死记忆），不耗能、不主动运行。<br>• **固化回路 $\mathcal{I}_{\text{circuit}}$**：写入物质或肉身的被动/自主执行拓扑（符纹、阵法逻辑门、练熟的经脉周天、百年灵药的有序生物结构）。<br>• **运行态活性意识 $\mathcal{I}_{\text{agent}}$**：持续耗能维持的自指信息闭环（魂魄、元婴、通灵器灵），遵守**不可无损克隆律**。 |
-| **关系层** | **绑定与纠缠原语** | $\text{Sig}$<br>$\text{Edge}$ | `Sig`<br>`Edge` | 频谱相位密钥<br>共享相位锁边 | • **频谱签名 $\text{Sig}$（认主/祭炼）**：将主体神识特征相位写入目标 $\mathcal{I}_{\text{circuit}}$ 谐振滤波器——相位匹配时抬高接口耦合率 $\mu_{\text{sig}}$，失配时强排异压低耦合（$0 < \mu_{\text{stranger}} \ll \mu_{\text{owner}} \le 1$；具体工程参考值归第 1 层 3.1 节；浅层认主仅改滤波密钥，目标毁损不伤本体）。<br>• **主体间纠缠边 $\text{Edge}$（血誓/契约/本命绑定）**：多个活性主体间建立的共享相位锁定通道（信息张力边）；本命法宝与灵兽契约属 $\text{Sig}+\text{Edge}$ 深度耦合，当目标毁灭或单方违约导致锁定骤断时，通道内信息张力瞬时坍缩反冲，重创 $C_{\text{stab}}$ 与 $S_{\text{chan}}$ 并结算因果偏移 $\Delta K$。<br>• **远程边界**：跨距 $\text{Edge}$ 仅能传递极低带宽状态信号（生死、方位、警示），**严禁无视距离损耗隔空传输大宗灵能 $E$**；高带宽感知共享受空间距离衰减与 $C_{\text{bw}}$ 约束，灵力共享（双修/近身供能）仅在接触或近距场耦合下成立且严格守恒。 |
-| **边界层** | **空间刚度上限** | $\rho_{\text{rig}}$ | `rho_rig` | `Q/cm³` | 任何有界空间泡（储物袋、秘境、主位面）界壁所能稳定承受的局域峰值密度与核心空间应力 $\sigma_{\text{core}}$ 上限；直接决定空间准入、秘境承压与跨界飞升排斥线。 |
+| **能量账本** | **有效净灵能向量** | $\vec{E}_{\text{valid}}$ | `E_valid_vec` | `Q`（灵 / Qi） | 可做功能量频谱向量 $(E_{\text{金}}, E_{\text{木}}, E_{\text{水}}, E_{\text{火}}, E_{\text{土}}, E_{\text{无相}})$。锚定 **$1\text{ Q} = 10\text{ kJ}$**（约 $2.39\text{ g}$ TNT 当量）。**唯一记账口径**：本文及数据表标称储量、灵石与能耗默认一律指有效净灵能 $E_{\text{valid}} = \|\vec{E}_{\text{valid}}\|_1$。 |
+| | **杂气组分向量** | $\vec{E}_{\text{imp}}$ | `E_imp_vec` | `Q` | 实体化高熵退化杂气分账向量 $(E_{\text{imp,惰}}, E_{\text{imp,煞}}, E_{\text{imp,愿}})$，分别对应常规惰性杂气、侵蚀肉身/经脉的阴煞魔气、扰乱识海的香火愿力噪声。总杂气 $E_{\text{imp}} = \|\vec{E}_{\text{imp}}\|_1$；**混合不同灵源时按向量分量严格守恒相加**，不丢失有害组分的作用靶标（详见第 1 层 1.4 节）。 |
+| **有效容量** | **有效约束容积** | $V$ | `V` | `cm³`（凝聚态）<br>`m³`（环境态） | 载体内部实际用于约束灵能的有效拓扑/相态容积。在大尺度环境空间、普通矿石或标准灵石中通常等于物理几何体积；但对**修士储能核**（丹田、炼虚微观折叠核、合体可收束法相）及**法宝/储物袋**（外观如意缩放或内部空间折叠）而言，**$V$ 并非外观物理体积 $V_{\text{app}}$**，而是内部约束场的有效等效容积。 |
+| **载体硬件** | **三态硬件结构 $S$** | $S_{\text{core}}$<br>$S_{\text{chan}}$<br>$S_{\text{body}}$ | `S_core`<br>`S_chan`<br>`S_body` | 相态 / 有序度<br>承载阈值与活性 | • **$S_{\text{core}}$（储能核骨架）**：当前所处离散相态能级 $n$（决定相变门槛 $\rho_c^{(n)}$ 与固有空间应力 $\sigma_{\text{core}}$）、晶格完整度与累积有序度 $\xi \in [0, 1]$；耗空 $E_{\text{valid}}$ 时骨架仍在，**仅当骨架崩解降维才叫“跌境”**。<br>• **$S_{\text{chan}}$（输运通道）**：经脉/灵纹回路，决定安全承载上限 $(\rho_{\max}, P_{\max})$。<br>• **$S_{\text{body}}$（生命基座）**：气血代谢与肉身活性（死物为空），决定基础寿元与修复基线。<br>*三者解耦：经脉尽断（$P_{\max}=0$）、金丹完好、灵力充盈可同时成立。* |
+| **信息意识** | **神识心智 $C$（二分）** | $C_{\text{bw}}$<br>$C_{\text{stab}}$ | `C_bw`<br>`C_stab` | 带宽 `m` / 并发度<br>无量纲稳态 | • **$C_{\text{bw}}$（神识带宽）**：探测半径 $R_{\text{sense}}$、多线并发御器、精细微操算力。<br>• **$C_{\text{stab}}$（识海稳态/道心）**：信息结构的抗干扰、抗幻术、抗搜魂与抗心魔能力。<br>*二者正交：可看得远、分心御剑（高 $C_{\text{bw}}$），却识不破幻象、扛不住心魔（低 $C_{\text{stab}}$）。* |
+| | **信息形态 $\mathcal{I}$（三态）** | $\mathcal{I}_{\text{static}}$<br>$\mathcal{I}_{\text{circuit}}$<br>$\mathcal{I}_{\text{agent}}$ | `I_stat`<br>`I_circ`<br>`I_agent` | 启动门槛 $\rho_{\text{act}}$<br>换能率 $\eta_{\text{work}}$<br>算力 $C_{\text{req}}$ | • **静态信息 $\mathcal{I}_{\text{static}}$**：只读快照（玉简、丹方、死记忆），不耗能、不主动运行。<br>• **固化回路 $\mathcal{I}_{\text{circuit}}$**：写入物质或肉身的被动/自主执行拓扑（符纹、阵法逻辑门、练熟的经脉周天、百年灵药的有序生物结构），自带功能启动门槛 $\rho_{\text{act}} \le \rho_{\max}$、换能效率 $\eta_{\text{work}}$ 与算力需求 $C_{\text{req}}$。<br>• **运行态活性意识 $\mathcal{I}_{\text{agent}}$**：持续耗能维持的自指信息闭环（魂魄、元婴、通灵器灵），携带不可逆信息退相干熵债 $S_{\text{info}}$，遵守**不可无损克隆与不可完全纠错律**。 |
+| **关系网络** | **绑定与纠缠原语** | $\text{Sig}$<br>$\text{Edge}$ | `Sig`<br>`Edge` | 频谱相位密钥<br>共享相位锁边 | • **频谱签名 $\text{Sig}$（认主/祭炼）**：将主体神识特征相位写入目标 $\mathcal{I}_{\text{circuit}}$ 谐振滤波器——相位匹配时抬高接口耦合率 $\mu_{\text{sig}}$，失配时强排异压低耦合（$0 < \mu_{\text{stranger}} \ll \mu_{\text{owner}} \le 1$；具体工程参考值归第 1 层 3.1 节；浅层认主仅改滤波密钥，目标毁损不伤本体）。<br>• **主体间纠缠边 $\text{Edge}$（血誓/契约/本命绑定）**：多个活性主体间建立的共享相位锁定通道（信息张力边）；本命法宝与灵兽契约属 $\text{Sig}+\text{Edge}$ 深度耦合，当目标毁灭或单方违约导致锁定骤断时，通道内信息张力瞬时坍缩反冲，重创 $C_{\text{stab}}$ 与 $S_{\text{chan}}$ 并结算因果偏移 $\Delta K$。<br>• **远程边界**：跨距 $\text{Edge}$ 仅能传递极低带宽状态信号（生死、方位、警示），**严禁无视距离损耗隔空传输大宗灵能 $E$**；高带宽感知共享受空间距离衰减与 $C_{\text{bw}}$ 约束，灵力共享（双修/近身供能）仅在接触或近距场耦合下成立且严格守恒。 |
 
-> **记号与导出量约定**：文档公式使用标准数学符号渲染；日常讨论、笔记、YAML 与校验代码统一使用上表 **ASCII 简写**。宏观量（`Phi` = 通量 $\Phi$、`Omega` = 位面负载 $\Omega$、`K` = 因果净偏移、`sigma_core` = 核心空间应力）均为由上表基本原语导出的统计/边界量，不额外引入超自然基础维度。
-> **能量—密度—容积恒等式**：任何有界灵能载体均严格满足 $E = \rho \cdot V$。
+### 1.2 导出观测量、过程流量与空间边界（严禁重复存成对象可变状态）
+
+| 角色 | 物理量 | 数学符号 | ASCII 简写 | 单位 / 维度 | 由 `State` 导出关系或物理角色 |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **`Derived`**<br>*(导出观测量)* | **总有效灵能 / 总灵能** | $E_{\text{valid}},\; E_{\text{tot}}$ | `E` / `E_valid`, `E_tot` | `Q` | $E_{\text{valid}} = \|\vec{E}_{\text{valid}}\|_1$，$E_{\text{imp}} = \|\vec{E}_{\text{imp}}\|_1$，$E_{\text{tot}} = E_{\text{valid}} + E_{\text{imp}}$。 |
+| **`Derived`** | **灵能频谱密度** | $\vec{\rho},\; \rho$ | `rho` | `Q/cm³`（凝聚态）<br>`Q/m³`（环境态） | $\vec{\rho} = \vec{E}_{\text{valid}} / V$，总密度 $\rho = E_{\text{valid}} / V$（$1\text{ Q/cm}^3 = 10^6\text{ Q/m}^3$）；局域凝聚/聚焦节点记为 $\rho_{\text{focus}}$ / $\rho_{\text{core}}$。 |
+| **`Derived`** | **灵能纯度与组分占比** | $\eta,\; f_k$ | `eta` | 无量纲 $(0, 1]$ | $\eta = E_{\text{valid}} / E_{\text{tot}}$，杂气总占比 $1-\eta$，各类有害组分占比 $f_k = E_{\text{imp},k} / E_{\text{tot}}$。 |
+| **`Derived`** | **稳态导出量** | $\sigma_{\text{core}},\; \Omega,\; K$ | `sigma_core`, `Omega`, `K` | `Q/cm³` / 无量纲 | 固有空间应力 $\sigma_{\text{core}}$（由 $S_{\text{core}}$ 导出）、位面无量纲负载 $\Omega(t)$、个人无量纲因果账本 $K$（均不额外引入超自然基础维度）。 |
+| **`Flux`**<br>*(过程流量)* | **瞬时吞吐功率** | $P$ | `P` | `Q/s`（爆发）<br>`Q/day`（吐纳） | 描述一次吸纳、输运或施法过程的瞬时能流速率 $P = dE/dt$（同一块玉静置 `P=0`、慢放 `P=1`、爆发 `P=P_max`）；载体仅持有上限 $P_{\max}$，不持有固定 $P$。 |
+| **`Flux`** | **宏观能流通量** | $\Phi$ | `Phi` | `Q/yr` / `Q/s` | 灵脉跨界泵入、生态自然净化、飞升流出等宏观通量。 |
+| **`Boundary`**<br>*(空间边界)* | **空间刚度上限** | $\rho_{\text{rig}}$ | `rho_rig` | `Q/cm³` | 任何有界空间泡（储物袋、秘境、主位面）界壁所能稳定承受的局域峰值密度与核心空间应力上限；决定空间准入、秘境承压与飞升排斥线。 |
+
+> **记号约定**：文档公式使用标准数学符号渲染；日常讨论、笔记、YAML 与校验代码统一使用上表 **ASCII 简写**。任何有界灵能载体恒满足 $E_{\text{valid}} = \rho \cdot V$。
 
 ---
 
@@ -51,30 +62,35 @@ $$\frac{dE_{\text{qi}}}{dt} = \Phi_{\text{vein}}(t) + \Phi_{\text{synth}} - \Phi
 
 $$Y(\eta_1 \to \eta_2) = \frac{E_{\text{valid},2}}{E_{\text{valid},1}} = \left(\frac{1 - \eta_2}{1 - \eta_1}\right)^{\alpha}, \qquad \alpha > 0$$
 
-宇宙公理仅锁定 $\alpha > 0$（排杂必有正损耗）且绝对纯度（$\eta = 1$）不可达；剥离的杂质 $(1-\eta)$ 守恒去向为体内丹毒或环境浊气。
+宇宙公理仅锁定 $\alpha > 0$（排杂必有正损耗）且绝对纯度（$\eta = 1$）不可达；剥离的杂质 $(1-\eta)$ 守恒去向为体内丹毒或环境浊气。反向混合不同纯度灵气时，$E_{\text{valid}}$ 与 $E_{\text{imp}}$ 各自线性守恒相加，不凭空产生净灵能。
 > *工程范围注*：指数 $\alpha$ 并非固定宇宙常数，而取决于提纯工艺与功法精度。受限于经脉热噪声、灵材接口散射与神识微操算力，常规人界工程体系的 $\alpha$ 通常落在 `0.35 ~ 0.60` 区间——技术迭代可逐步逼近 `0.35` 一带，但边际算力与硬件代价急剧发散（类比内燃机热效率瓶颈；参考锚点见第 1 层 3.2 节）。
 
 ### 定律三：离散能级、能隙截断与多维协同相变律（一切“品阶”的统一引擎）
 类比量子能级与凝聚态多稳态势阱，高能灵质与信息系统无法在任意连续状态上长期稳态存在（中间态为高能不稳定山脊），只能在若干离散的**稳态能级 $n = 1, 2, \dots, 8$（势阱谷底）**上锁定。**修士八境、一～八阶灵材、四品灵石与丹器品阶，本质上是同一能级阶梯在不同载体上的体现。**
 
-1. **统一能级跃迁主方程（串联 $\rho, E, \eta, \gamma_{\text{cat}}, S, C, T$）**：类比量子力学费米黄金定则与统计物理 Kramers 势垒逃逸律，任意系统（活物或死物）从稳态能级 $n$ 跃迁至 $n+1$ 的单位时间跃迁速率 $\Gamma_{n \to n+1}$、特征跃迁/退火时间 $T_{n \to n+1}$ 及窗口 $\Delta t$ 内成功跃迁概率满足：
-   $$\Gamma_{n \to n+1} = \nu_n \cdot \Theta\!\left(\rho - \rho_c^{(n)}\right) \cdot \mathcal{M}(S,\; C) \cdot \exp\!\left(-\frac{E_{\text{barrier}}^{(n)}}{E_{\text{drive}}}\right), \qquad T_{n \to n+1} = \Gamma_{n \to n+1}^{-1}, \qquad P_{\text{succ}}(\Delta t) = 1 - e^{-\Gamma_{n \to n+1}\Delta t}$$
-   其中激活势垒为：
-   $$E_{\text{barrier}}^{(n)} = E_{\text{base}}^{(n)} \cdot \big(1 + \beta_n \cdot (1 - \eta)\big) \cdot \gamma_{\text{cat}}, \qquad \beta_n > 0,\quad 0 < \gamma_{\text{cat}} \le 1$$
-   > *工程范围注*：公理仅锁上述统一结构与单调红线（$\nu_n, \Phi_S, \Phi_C, E_{\text{drive}}$ 的具体函数分别在第 2 层灵材退火与第 3 层个体冲关中实例化）。常规人界破境标定参考 $\beta_n \approx 3 \sim 8$（跨阶通用基准取 `5.0`，高阶固态/超流相变对位错更敏感）；破境丹药或助阵催化因子通常可将 $\gamma_{\text{cat}}$ 压至 `0.5 ~ 0.7`。
+1. **统一能级跃迁主方程（串联 $\rho, E, \eta, \gamma_{\text{cat}}, S, C, T$）**：类比量子力学费米黄金定则与统计物理 Kramers 竞争势垒逃逸律，任意系统（活物或死物）从稳态能级 $n$ 跃迁至 $n+1$ 的基本正向跃迁速率 $\Gamma_{\text{succ}}$ 与激活势垒为：
+   $$\Gamma_{\text{succ}} = \nu_n \cdot \Theta\!\left(\rho - \rho_c^{(n)}\right) \cdot \mathcal{M}(S,\; C) \cdot \exp\!\left(-\frac{E_{\text{barrier}}^{(n)}}{E_{\text{drive}}}\right), \qquad E_{\text{barrier}}^{(n)} = E_{\text{base}}^{(n)} \cdot \big(1 + \beta_n \cdot (1 - \eta)\big) \cdot \gamma_{\text{cat}}$$
+   其中 $\rho$ 恒指**相变发生点的局域凝聚密度**（活物为核心/聚焦节点 $\rho_{\text{focus}}$，死物为晶核内部 $\rho_{\text{core}}$，与合体期巨型法相平均密度回落无冲突），$\beta_n > 0$，$0 < \gamma_{\text{cat}} \le 1$。同一主方程按系统相干步数 $N$ 自然分化为两种宏观演化形态（无需额外魔数）：
+   - **单核相干跃迁（$N = 1$：活物冲关、单丹成核）**：临界核一旦越过势垒即触发整体雪崩相变，并行存在过载/噪波失稳速率 $\Gamma_{\text{fail}} \ge 0$，窗口 $\Delta t$ 内成功概率服从**竞争逃逸分支比**：
+     $$P_{\text{succ}}(\Delta t) = \frac{\Gamma_{\text{succ}}}{\Gamma_{\text{succ}} + \Gamma_{\text{fail}}} \cdot \Big(1 - e^{-(\Gamma_{\text{succ}} + \Gamma_{\text{fail}})\Delta t}\Big)$$
+     活物高能冲关时 $\Gamma_{\text{fail}} > 0$，单次冲关成功上限严格锁死在分支比 $\frac{\Gamma_{\text{succ}}}{\Gamma_{\text{succ}} + \Gamma_{\text{fail}}} < 1$（杜绝“熬时间就能 100% 必成”）。
+   - **宏观多步累积退火（$N \gg 1$：百年灵药、千年灵矿、地质沉积）**：整块灵材或整株灵药须经海量微观晶格/代谢单元串行有序化累积（有序度 $\xi: 0 \to 1$）方达成型尺度 $L \ge L_{\min}$。由 Erlang 分布大 $N$ 极限（大数定律），总耗时相对涨落 $\sigma_T / T \sim 1/\sqrt{N} \to 0$，演化自然收敛为**确定性累积退火**：
+     $$\frac{d\xi}{dt} = \Gamma_{\text{anneal}}, \qquad T_{\text{anneal}}^{(n)} = \Gamma_{\text{anneal}}^{-1}$$
+     从而所有同条件灵药均稳稳集中在 $T_{\text{anneal}}^{(n)}$ 附近成熟，**彻底杜绝“种一万株灵草第 1 年靠概率抽奖收割百年灵药”的漏洞**。
+   > *工程范围注*：公理仅锁上述统一结构与单调红线（$\nu_n, \Phi_S, \Phi_C, E_{\text{drive}}, \Gamma_{\text{fail}}, \Gamma_{\text{anneal}}$ 的具体函数分别在第 2 层灵材退火与第 3 层个体冲关中实例化）。常规人界破境标定参考 $\beta_n \approx 3 \sim 8$（跨阶通用基准取 `5.0`，高阶固态/超流相变对位错更敏感）；破境丹药或助阵催化因子通常可将 $\gamma_{\text{cat}}$ 压至 `0.5 ~ 0.7`。
 2. **四维协同项与对偶衰变机制**：
-   - **能隙截断 $\Theta(\rho - \rho_c^{(n)})$（双向阈值本质）**：硬阶跃截断（$\rho < \rho_c^{(n)} \implies \Gamma = 0$）。既保证低密度灵气堆再久也无法破境，又互为正反面地决定**能隙截断**——直接点亮高能级法宝回路或以灵压击穿高能级护罩，入射局部密度同样须跨过该能级能隙，跨不过则无法直接激发/击穿，只能退化为常规热/力学耗散。
+   - **能隙截断与三门槛解耦**：硬阶跃截断 $\Theta(\rho - \rho_c^{(n)})$（$\rho < \rho_c^{(n)} \implies \Gamma = 0$）保证低密度灵气堆再久也无法触发相变；在器件与战斗中须严格区分三个独立门槛——① **相变门槛 $\rho_c^{(n)}$** 归载体当前相态，② **安全耐受上限 $(\rho_{\max}, P_{\max})$** 归实际载体材料与输运通道，③ **功能启动门槛 $\rho_{\text{act}}(\mathcal{I}_{\text{circuit}}) \le \rho_{\max}$** 归刻录进去的具体回路（因此高阶灵材既可刻录炼气也能点亮的微光纹 $\rho_{\text{act}} \ll \rho_{\max}$，也可刻录须高阶灵压才能激发的主阵纹；入射局部密度跨不过目标回路的 $\rho_{\text{act}}$ 或护罩能隙时，无法直接激发/瞬时击穿，只能退化为常规热/力学耗散）。
    - **载体与信息协同矩阵元 $\mathcal{M}(S, C) = \Phi_S(S_{\text{core}}, S_{\text{chan}}, S_{\text{body}}) \cdot \Phi_C(C_{\text{bw}}, C_{\text{stab}}) \in [0, 1]$**：死物灵材不需神识约束（$\Phi_C \equiv 1$）；活物或炼丹/炼器时，若 $C$ 不达标（$\Phi_C \to 0$）则在势垒山脊失稳坠落（走火入魔/炸炉），若 $S_{\text{chan}}/S_{\text{body}}$ 掉队则无法耦合进正统深势阱、滑入畸形浅势阱（**假丹、假婴、残次灵材与废丹**）；跃迁成功后因载体介质升级，$C_{\text{bw}}$ 与 $C_{\text{stab}}$ 随能级台阶式跃升。
    - **驱动能 $E_{\text{drive}}$ 与特征退火时间 $T_{n \to n+1}$（统一活物冲关与死物退火）**：死物灵材/灵植仅靠微弱环境涨落驱动（$E_{\text{drive}} \ll E_{\text{barrier}}$），指数极小导致 $T_{\text{anneal}}^{(n)} = 1/\Gamma$ 自然拉长至十年草 → 百年药 → 千年玉 → 万年髓（**有序度时间不可压缩性**即源于此）；活物主动冲关则靠短时集中注入 $E_{\text{drive}} \sim E_{\text{barrier}}$ 并服丹降 $\gamma_{\text{cat}}$ 压缩跃迁时间。系统在越过势垒山脊前若任一维度失稳，滑回原谷底并瞬时释放已注入势垒能（伤脉、跌境或炸炉）。
    - **对偶反向逃逸（寿元台阶）**：同一多稳态势阱的反向热/噪声衰变速率 $\lambda_S^{(n)}$ 随能级加深与纯度升高跨台阶骤降，直接导出活物载体寿元的台阶式拉长（$T_{\text{life}} \sim 1/\lambda_S^{(n)}$，再与推论 C3 的 $\mathcal{I}_{\text{agent}}$ 信息熵时钟耦合）。
 
 ### 定律四：换能、信息调制与不可克隆律（灵力如何起作用）
-1. **顺向换能与逆向合成不对称**：
+1. **顺向换能与逆向合成不对称（含可用功约束，封死第二类永动机）**：
    $$\begin{aligned}
    \text{顺向做功：}\quad & E_{\text{work}} = \eta_{\text{work}}(\mathcal{I}) \cdot E_{\text{valid}}, \qquad 0 < \eta_{\text{work}}(\mathcal{I}) < 1, \qquad C_{\text{bw}} \ge C_{\text{req}}(\mathcal{I}) \\
-   \text{逆向合成：}\quad & E_{\text{valid}} = \eta_{\text{rev}} \cdot E_{\text{phys}}, \qquad 0 < \eta_{\text{rev}} \ll \eta_{\text{work}} < 1 \quad (\eta_{\text{work}} \cdot \eta_{\text{rev}} < 1)
+   \text{逆向合成：}\quad & E_{\text{valid}} = \eta_{\text{rev}} \cdot W_{\text{avail}}, \qquad 0 < \eta_{\text{rev}} \ll \eta_{\text{work}} < 1 \quad (\eta_{\text{work}} \cdot \eta_{\text{rev}} < 1)
    \end{aligned}$$
-   顺向剩余 $(1 - \eta_{\text{work}}) E_{\text{valid}}$ 耗散为废热与杂灵气；逆向将常规无序物理能泵浦合成灵能必承受远高于顺向的能量折损、废热排放与高阶载体代价（同时封死跨池永动机）。
+   顺向剩余 $(1 - \eta_{\text{work}}) E_{\text{valid}}$ 耗散为废热与杂灵气；逆向合成的输入严格限定为常规物理池的**可提取自由能 / 可用功 $W_{\text{avail}}$**（机械势能差 $mg\Delta h$、化学反应自由能 $-\Delta G$、或受卡诺温差 $1 - T_{\text{env}}/T_{\text{hot}}$ 约束的热功；与环境完全同温的热库 $W_{\text{avail}} = 0$，绝不可从室温海水/空气抽热合成灵气），同时承受远高于顺向的折损、废热排放与高阶载体代价（彻底封死第一、第二类跨池永动机）。
    > *工程范围注*：公理仅锁 $0 < \eta_{\text{work}} < 1$。受限于载体阻抗失配与回路复杂度，常规人界功法/术式的顺向换能效率通常落在 `0.15 ~ 0.85` 区间，逼近 `0.85` 时 $C_{\text{req}}$ 急剧爬升（参考锚点见第 1 层 3.2 节）。
 2. **信息编译三阶段（态跃迁单调关系，具体耗时与培训成本归第 3/5 层）**：
    $$\mathcal{I}_{\text{static}}\;\text{（解释执行）} \xrightarrow{\text{编译固化}} \mathcal{I}_{\text{circuit}}\;\text{（}C_{\text{req}}\downarrow,\; \tau_{\text{cast}}\downarrow\text{）} \xrightarrow{\text{算法重构/顿悟}} \mathcal{I}'_{\text{circuit}}\;\text{（}\eta_{\text{work}}\uparrow\text{）}$$
@@ -105,12 +121,12 @@ $$Y(\eta_1 \to \eta_2) = \frac{E_{\text{valid},2}}{E_{\text{valid},1}} = \left(\
 空间泡受有限刚度 $\rho_{\text{rig}}$ 与有限通量 $\Phi_{\text{vein}}(t)$ 约束，天然演化出无人格的**循环通量负反馈控制器（俗称“天道”）**：
 1. **局域负反馈（天劫）**：仅针对跨越定律三能级相变的“活性逆熵奇点”（拥有 $\mathcal{I}_{\text{agent}}$ 或自主锁能扩张回路的修士、绝品神丹、通灵法宝；死物灵石与被动过路的普通聚灵阵不招劫）：
    $$E_{\text{trib}} = k_{\text{trib}} \cdot E_c \cdot \big(1 + c_\eta \cdot (1 - \eta_{\text{body}})\big) \cdot \max\big(m_{\min},\; 1 + c_K \cdot K\big)$$
-   公理仅锁定单调性与硬边界：$E_c$ 为跃迁节点临界核心基准能量（上一境满储 $E_{\max}$，不可空蓝避劫）；$E_{\text{trib}}$ 随 $E_c$、杂质 $(1-\eta)$ 与因果偏移 $K$ 单调递增；功德减免必有正下限 $0 < m_{\min} < 1$（相变应力不可归零）。
+   公理仅锁定单调性与硬边界：$E_c$ 为跃迁节点临界核心基准能量（上一境满储 $E_{\max}$，不可空蓝避劫）；$E_{\text{trib}}$ 为天劫释放的**外部总冲击能量**（并非要求修士体内纯灵力 `1:1` 硬对消，可通过抗劫阵器、法宝、肉身硬抗与环境泄流分担），随 $E_c$、杂质 $(1-\eta)$ 与因果偏移 $K$ 单调递增；功德减免必有正下限 $0 < m_{\min} < 1$（相变应力不可归零）。
    > *标定参考注*：常规模型标定取 $c_\eta \approx 3.0$、$c_K \approx 1.0$、$m_{\min} \approx 0.70$；各节点 $k_{\text{trib}}$ 参考为筑基 `0`、结丹 `0.15`、结婴 `0.30`、化神 `0.50`、人界飞升 `1.00`、炼虚 `0.40`、合体 `0.60`、大乘 `0.80`、大乘飞升 `1.00`（见 [data/physics.yaml](../data/physics.yaml)）。
 2. **全局负反馈（量劫与无量纲导出负载 $\Omega(t)$）**：引入位面特征循环周期 $\tau_{\text{plane}}$（具体尺度归第 2 层标定），将位面循环总负载定义为严格无量纲的滞留时间比：
    $$\Omega(t) = w_1\,\Omega_{\text{lock}}(t) + w_2\,\Omega_{\text{pollute}}(t), \qquad \Omega_{\text{lock}}(t) = \frac{E_{\text{lock}}(t)}{\Phi_{\text{vein}}(t)\cdot \tau_{\text{plane}}}, \qquad \Omega_{\text{pollute}}(t) = \frac{E_{\text{imp,env}}(t)}{\Phi_{\text{purify}}(t)\cdot \tau_{\text{plane}}}$$
    其中 $E_{\text{lock}}(t)$ 为高阶 $\mathcal{I}_{\text{agent}}$ 长期锁死不回流的有效灵能存量、$E_{\text{imp,env}}(t)$ 为环境浊气池存量、$\Phi_{\text{purify}}(t)$ 为自然净化通量（分母均为一个特征周期内的位面总补给/净化量，确保 $\Omega$ 与时间单位无关）。当 $\Omega(t) > \Omega_{\text{crit}}$ 时触发全局出清（**量劫**，类比森林周期性野火），强制瓦解高阶锁定存量并留出劫后净化窗口。
-3. **因果 $K \in \mathbb{R}$（导出稳态账本）**：个体行为及 $\text{Edge}$ 断裂对位面总负载 $\Omega(t)$ 的有符号净偏移积分——推高 $\Omega$（毁脉、屠城、违血誓、夺舍）记为**业力（$K > 0$）**并放大天劫；修复稳态（疏通灵脉、平息魔患）记为**功德（$K < 0$）**并按上限减免天劫。
+3. **因果 $K \in \mathbb{R}$（严格无量纲导出稳态账本）**：个体行为及 $\text{Edge}$ 断裂对位面总负载 $\Omega(t)$ 的无量纲有符号净偏移——瞬时事件按 $\sum \Delta\Omega_{\text{event}}$ 累加，持续性行为按位面特征周期归一化为 $\frac{1}{\tau_{\text{plane}}}\int \Delta\Omega_{\text{induced}}(t)\,dt$（确保 $K$ 与时间单位无关）。推高 $\Omega$（毁脉、屠城、违血誓、夺舍）记为**业力（$K > 0$）**并放大天劫；修复稳态（疏通灵脉、平息魔患）记为**功德（$K < 0$）**并按上限减免天劫。
 
 ---
 
