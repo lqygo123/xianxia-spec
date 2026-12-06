@@ -45,19 +45,37 @@ def verify_and_report(data: dict) -> None:
     v_stone = stones["standard_volume_cm3"]
     lower_stone_energy = stones["tiers"][0]["rho_q_per_cm3"] * v_stone
 
-    print("=== 1. 境界相变刻度校验与推导表 ===")
-    header = f"{'境界':<8} {'相态':<16} {'储量 E (Q)':<22} {'等效下品灵石':<18} {'满储量TNT当量':<16} {'跨阶能量倍率'}"
+    trans = data["laws"]["transduction"]
+    open_cav_min_lv = trans["open_cavity_min_level"]
+    kappa_cav_ref = trans["open_cavity_typical_kappa_ref"]
+    assert 0.0 < kappa_cav_ref <= 1.0, "开放共振腔常规耦合因子 kappa_cav 须满足 0 < kappa <= 1"
+
+    print("=== 1. 境界相变刻度校验与推导表（借调倍率纯由纯度 eta -> Q_cav=1/sqrt(1-eta) 导出） ===")
+    header = f"{'境界':<8} {'相态':<22} {'自有储量 E (Q)':<26} {'自有TNT':<12} {'导出借调(常规~极限)':<18} {'常规共振TNT':<12} {'跨阶倍率'}"
     print(header)
-    print("-" * len(header) * 1)
+    print("-" * 120)
 
     prev_e_max = None
     prev_p_max = None
     prev_r_max = None
     prev_purity = None
     prev_focus_rho = 0.0
+    prev_q_cav = 1.0
+
+    def fmt_tnt(tnt_kg: float) -> str:
+        if tnt_kg >= 100_000_000_000:
+            return f"{tnt_kg / 100_000_000_000:.2f} 亿吨"
+        if tnt_kg >= 1_000_000_000:
+            return f"{tnt_kg / 1_000_000_000:.2f} 百万吨"
+        if tnt_kg >= 1_000_000:
+            return f"{tnt_kg / 1_000_000:.2f} 千吨"
+        if tnt_kg >= 1000:
+            return f"{tnt_kg / 1000:.2f} 吨"
+        return f"{tnt_kg:.2f} kg"
 
     for idx, r in enumerate(realms, 1):
         assert r["level"] == idx, f"能级枚举序号不连续: {r['name']} level={r['level']} != {idx}"
+        assert "env_coupling_amp_max" not in r, "严禁在境界表手填借调魔数，必须由纯度 eta 实时推导！"
         v_lo, v_hi = r["volume_range_cm3"]
         assert 0.0 < v_lo <= r["volume_cm3"] <= v_hi, f"有效容积参考值超出区间: {r['name']}"
         e_min = r["rho_min_q_per_cm3"] * r["volume_cm3"]
@@ -68,6 +86,15 @@ def verify_and_report(data: dict) -> None:
         assert focus_rho >= r["rho_max_q_per_cm3"] and focus_rho > prev_focus_rho, (
             f"能级聚焦密度上限未严格单调递增: {r['name']}"
         )
+        if r["level"] < open_cav_min_lv:
+            q_cav = 1.0
+            m_ref = 1.0
+            coup_str = "1.0x (封闭)"
+        else:
+            q_cav = 1.0 / math.sqrt(1.0 - r["typical_purity"])
+            m_ref = max(1.0, kappa_cav_ref * q_cav)
+            assert q_cav > prev_q_cav, f"开放共振腔品质因数 Q_cav 未随纯度单调递增: {r['name']}"
+            coup_str = f"{m_ref:.1f}x ~ {q_cav:.1f}x"
 
         # 断言 1：相邻境界能量、导出功率、神识半径连续，纯度单调递增
         if prev_e_max is not None:
@@ -83,24 +110,13 @@ def verify_and_report(data: dict) -> None:
             assert r["typical_purity"] > prev_purity, f"纯度未单调递增: {r['name']}"
 
         ratio = e_max / e_min
-        lss_min = e_min / lower_stone_energy
-        lss_max = e_max / lower_stone_energy
-        tnt_max_kg = e_max * tnt_kg_per_q
-
-        if tnt_max_kg >= 1_000_000_000:
-            tnt_str = f"{tnt_max_kg / 1_000_000_000:.2f} 百万吨"
-        elif tnt_max_kg >= 1_000_000:
-            tnt_str = f"{tnt_max_kg / 1_000_000:.2f} 千吨"
-        elif tnt_max_kg >= 1000:
-            tnt_str = f"{tnt_max_kg / 1000:.2f} 吨"
-        else:
-            tnt_str = f"{tnt_max_kg:.2f} kg"
+        tnt_self_str = fmt_tnt(e_max * tnt_kg_per_q)
+        tnt_eff_str = fmt_tnt(e_max * m_ref * tnt_kg_per_q)
 
         print(
-            f"{r['name']:<8} {r['phase']:<26} "
+            f"{r['name']:<8} {r['phase']:<22} "
             f"{e_min:>12.0f} ~ {e_max:<13.0f} "
-            f"{lss_min:>10.1f} ~ {lss_max:<11.0f} "
-            f"{tnt_str:<16} {ratio:.1f}x"
+            f"{tnt_self_str:<12} {coup_str:<18} {tnt_eff_str:<12} {ratio:.1f}x"
         )
 
         prev_e_max = e_max
@@ -108,6 +124,7 @@ def verify_and_report(data: dict) -> None:
         prev_r_max = r["sense_radius_max_m"]
         prev_purity = r["typical_purity"]
         prev_focus_rho = focus_rho
+        prev_q_cav = q_cav
 
     # 断言 2：人界最高境界(化神)与灵界最高境界(大乘)密度与总能量上限严格等于对应位面飞升阈值
     huashen = next(r for r in realms if r["id"] == "deity_transformation")
@@ -235,6 +252,9 @@ def verify_and_report(data: dict) -> None:
     assert trans["reverse_synthesis_requires_available_work"] is True, (
         "定律四逆向合成必须以可用功/自由能 W_avail 为输入，封死同温热库第二类永动机"
     )
+    assert trans["open_cavity_env_coupling_conserved"] is True, (
+        "化神及以上开放共振借调必须严格从外界灵气池与宏观势能扣除，严禁凭空生能"
+    )
     assert 0.0 < trans["typical_engineering_eta_min"] < trans["typical_engineering_eta_max"] < 1.0, (
         "工程参考换能效率区间必须严格满足 0 < min < max < 1（遵守定律二耗散律）"
     )
@@ -256,6 +276,9 @@ def verify_and_report(data: dict) -> None:
     assert bind["strict_signature_asymmetry_required"] is True, (
         "认主签名必须满足相位匹配非对称公理 (0 < mu_stranger << mu_owner <= 1)"
     )
+    assert bind["edge_unmaintained_decoherence"] is True, "无维持的被动 Edge 残留必须随时间指数退相干"
+    assert bind["edge_no_remote_bulk_energy_transfer"] is True, "严禁经 Edge 隔空传输大宗灵能 E"
+    assert bind["edge_entanglement_monogamy"] is True, "Edge 必须遵守纠缠单配性（受 C_stab 上限约束）"
 
     # 断言 0：引擎级原语四分 Schema、杂气组分向量守恒与定律零校验
     schema = data["units"]["primitives_schema"]

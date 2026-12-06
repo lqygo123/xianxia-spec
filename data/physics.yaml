@@ -63,8 +63,8 @@ laws:
     # 人界与灵界空间承载的局部峰值密度上限 (Q/cm^3) 与单点逆熵核心总能量上限 (Q)
     mortal_max_stable_rho_q_per_cm3: 1000000.0
     mortal_max_single_core_energy_q: 100000000.0
-    spirit_max_stable_rho_q_per_cm3: 20000000.0
-    spirit_max_single_core_energy_q: 1000000000000.0
+    spirit_max_stable_rho_q_per_cm3: 100000000.0
+    spirit_max_single_core_energy_q: 10000000000000.0
 
   tribulation:
     # 天劫公式: E_trib = k_trib * E_body * (1 + c_eta * (1 - eta_body)) * max(merit_floor, 1 + c_k * K)
@@ -99,14 +99,20 @@ laws:
     # 注：夺舍的肉身稳定度折损与业力结算档位属第 3 层个体动力学参数，已下沉至第 3 层
 
   binding:
-    # 关系与绑定原语：频谱签名相位滤波公理（具体工程参考耦合率下沉至第 1 层 impedance_model）
+    # 关系与绑定原语：频谱签名相位滤波公理 + 类量子纠缠 Edge 三约束（退相干、禁远程传能/双向反冲、单配性）
     strict_signature_asymmetry_required: true  # 必满足 0 < mu_stranger << mu_owner <= 1
+    edge_unmaintained_decoherence: true        # 无维持的被动纠缠残留按 exp(-t/T_2) 退相干消散
+    edge_no_remote_bulk_energy_transfer: true  # 严禁经 Edge 隔空传输大宗灵能 E
+    edge_entanglement_monogamy: true           # 深度纠缠总容量受 C_stab 上限约束，杜绝无限绑定本命法宝
 
   transduction:
     # 定律四：顺向做功 E_work = eta_work * E_valid；逆向合成 E_valid = eta_rev * W_avail（仅可用功/自由能）
     # 宇宙公理仅锁定 0 < eta_work < 1 且逆向须消耗可用功（严禁第一、第二类跨池永动机）；下列为常规人界工程参考区间
     strict_sub_unity_eta_required: true
     reverse_synthesis_requires_available_work: true # 逆向合成输入须为可用功/自由能 W_avail，同温热库产出严格为 0
+    open_cavity_env_coupling_conserved: true        # 化神及以上开放共振借调严格从外界灵气池与宏观可用势能扣除，绝不凭空生能
+    open_cavity_min_level: 5                        # 第 5 阶（化神）起由封闭核跃迁为开放共振腔，理论品质上限 Q_cav = 1/sqrt(1 - eta)
+    open_cavity_typical_kappa_ref: 0.50             # 常规人族功法谐振耦合效率参考值（工程参考，顶级功法/大阵可逼近 1.0）
     typical_engineering_eta_min: 0.15    # 粗劣/残缺术式工程参考下界
     typical_engineering_eta_max: 0.85    # 人界前沿功法工程渐近参考（逼近此值时算力成本发散）
 
@@ -153,14 +159,14 @@ spatial_domains:
   - id: "spirit_realm"
     name: "灵界（上位主位面）"
     source_mode: "independent_main"      # 邻接数十上百个人界（多对一飞升汇入）
-    rigidity_q_per_cm3: 20000000.0       # 大乘上限，超限排斥飞升
+    rigidity_q_per_cm3: 100000000.0      # 大乘上限（人界刚度的 100 倍），超限排斥飞升
     bg_spectrum: "orthodox_high_density"
     bg_purity_ref: 0.88
     baseline_time_rate_ratio: 1.0
   - id: "parallel_demonic_realm"
     name: "平行魔界（异质上位面）"
     source_mode: "independent_main"      # 与灵界同级刚度，但背景频谱偏向高熵魔气/阴煞
-    rigidity_q_per_cm3: 20000000.0
+    rigidity_q_per_cm3: 100000000.0
     bg_spectrum: "demonic_sha_dominant"
     bg_purity_ref: 0.42
     baseline_time_rate_ratio: 1.0
@@ -254,10 +260,10 @@ cultivation_realms:
     volume_cm3: 1000.0             # 微观折叠空间扩容约 10 倍
     volume_range_cm3: [500.0, 2000.0]
     rho_min_q_per_cm3: 100000.0
-    rho_max_q_per_cm3: 2000000.0
-    focus_rho_max_q_per_cm3: 2000000.0
+    rho_max_q_per_cm3: 5000000.0
+    focus_rho_max_q_per_cm3: 5000000.0
     sense_radius_min_m: 300000.0
-    sense_radius_max_m: 1500000.0
+    sense_radius_max_m: 1000000.0
     soul_self_sustaining: true
     typical_purity: 0.988
 
@@ -266,13 +272,13 @@ cultivation_realms:
     world: "spirit"
     name: "合体期"
     phase: "colossal_dharma_form"
-    volume_cm3: 10000000.0         # 巨型法相态（展开基准 10 m^3，可折叠收束为人形）
-    volume_range_cm3: [1000000.0, 100000000.0]
-    rho_min_q_per_cm3: 200.0
+    volume_cm3: 50000000.0         # 巨型法相态（展开基准 50 m^3，可折叠收束为人形）
+    volume_range_cm3: [5000000.0, 500000000.0]
+    rho_min_q_per_cm3: 100.0
     rho_max_q_per_cm3: 5000.0
-    focus_rho_max_q_per_cm3: 5000000.0  # 战时局部攻击节点聚焦密度上限（七阶灵材同步锚定此值）
-    sense_radius_min_m: 1500000.0
-    sense_radius_max_m: 8000000.0
+    focus_rho_max_q_per_cm3: 20000000.0  # 战时局部攻击节点聚焦密度上限（七阶灵材同步锚定此值）
+    sense_radius_min_m: 1000000.0
+    sense_radius_max_m: 3000000.0
     soul_self_sustaining: true
     typical_purity: 0.995
 
@@ -281,13 +287,13 @@ cultivation_realms:
     world: "spirit"
     name: "大乘期"
     phase: "polarized_apex"
-    volume_cm3: 50000.0            # 巨型法相反向坍缩压缩回人形尺度（返璞归真）
-    volume_range_cm3: [20000.0, 100000.0]
-    rho_min_q_per_cm3: 1000000.0
-    rho_max_q_per_cm3: 20000000.0  # 触及灵界空间刚度上限 -> 飞升
-    focus_rho_max_q_per_cm3: 20000000.0
-    sense_radius_min_m: 8000000.0
-    sense_radius_max_m: 40000000.0
+    volume_cm3: 100000.0           # 巨型法相反向坍缩压缩回高密人形尺度（返璞归真）
+    volume_range_cm3: [50000.0, 200000.0]
+    rho_min_q_per_cm3: 2500000.0
+    rho_max_q_per_cm3: 100000000.0 # 触及灵界空间刚度上限 (1e8 Q/cm^3) -> 飞升
+    focus_rho_max_q_per_cm3: 100000000.0
+    sense_radius_min_m: 3000000.0
+    sense_radius_max_m: 10000000.0
     soul_self_sustaining: true
     typical_purity: 0.999
 
