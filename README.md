@@ -11,7 +11,7 @@
 1. **反“品阶倒果为因”（Emergent Taxonomy）**
    - 境界（炼气/筑基/金丹/元婴/化神/炼虚/合体/大乘）、灵石品阶（下/中/上/极品）、法器/丹药/灵脉品阶，**都不是世界运行的底层原因**，而是修士社会为了便于交流、分级与交易，对连续物理量（灵能密度 $\rho$、总量 $E$、纯度 $\eta$、吞吐功率 $P$）划分出的**观测刻度与相变区间**。
 2. **类物理定律的硬约束**
-   - 引入双能量池守恒、转化耗散（修仙热力学第二定律）、离散能级与能隙相变、换能与信息调制四条灵能核心公理（叠加现实基础物理继承律），杜绝“拍脑袋放飞”与无中生有。
+   - 第 0 层只新增一种灵能场。意识由物理介质承载，物质和灵能通过可复现的调制过程交换能量与动量。八境是稳定性分析需要解释的参考结构。见[主规范](spec/00-axioms-and-units.md)、[场论推导](spec/00b-field-theory.md)和两轮方案原文（[灵能场](proposals/00-1-qi-field.md)、[形式化](proposals/00-2-formalism.md)）。
 3. **低魔写实、上限可控**
    - 能量、战力与寿元采用温和可控的对数尺度，所有客观宏观约束（如灵脉年通量、稳态人口承载、一颗筑基丹的热力学与工时成本底线、跨洲传讯/物流代价）均由底层参数推导并由脚本验算；具体成交价、宗门财政与组织形态则作为叠加特定制度与分配方案后的衍生结果。
 4. **单一数据源（Single Source of Truth）**
@@ -37,8 +37,10 @@ xianxia-spec/
 ├── AGENTS.md                      # 架构原则与第一性原理建模约束
 ├── TODO.md                        # 各层待闭合方程清单
 ├── spec/                          # 核心设定规范（0–5 层纯客观规律，严格无环依赖 DAG）
-│   ├── 00-axioms-and-units.md     # [已定稿] 第0层：物理定律、基本原语、稳态控制与空间泡拓扑
-│   ├── 00a-bottlenecks-and-auxiliaries.md # [已定稿] 第0层补充篇：物理瓶颈与破境辅料工程学
+│   ├── 00-axioms-and-units.md     # 第 0 层基本场、宏观原语与参考标尺
+│   ├── 00a-bottlenecks-and-auxiliaries.md # 跃迁速率与破境辅料
+│   ├── 00b-field-theory.md         # 场耦合、候选凝聚条件与稳定性检验
+│   ├── 00c-information-and-consciousness.md # 意识、调制与身份连续性
 │   ├── 01-elements-and-races.md   # [已定稿] 第1层：五行、异种灵气、本源时空、灵材与种族内秉硬件
 │   ├── 02-cosmology-and-veins.md  # [规划中] 第2层：位面尺度、灵脉通量、生态收支与量劫/潮汐宏周期
 │   ├── 02a-scale-and-population-target.md # [校准靶心] 人界与灵界空间、灵脉与人口规模参考锚点
@@ -46,6 +48,7 @@ xianxia-spec/
 │   ├── 04-demographics.md         # [规划中] 第4层：客观稳态人口承载、金字塔与空间密度分布
 │   ├── 05-economy-and-pricing.md  # [规划中] 第5层：客观生产函数、热力学成本锚与物流/传讯/培训成本
 │   └── 99-future-interfaces.md    # 体系边界说明：大乘之上不纳入考虑，仅留飞升净流出接口
+├── proposals/                     # 设计讨论原文，采纳范围以 spec/ 为准
 ├── appendix/                      # 番外试算与衍生专题（与主规范目录隔离）
 │   ├── appendix-01-yield-scaling.md # [番外 01] 当量与破坏尺度对照
 │   ├── appendix-02-mobility-and-modern-warfare.md # [番外 02] 人界飞行、神识、防御与现代武器对抗
@@ -55,7 +58,7 @@ xianxia-spec/
 │   ├── appendix-06-game-design-concept.md # [番外 06] 游戏化设计构想：尺度升维开放世界（B→A→C）
 │   └── appendix-07-sarenmir.md     # [番外 07] 岑脊语的语法、文字和词典
 ├── data/                          # 单一数据源（YAML 参数表）
-│   ├── physics.yaml               # [已定稿] 第0层底层物理常数、相变临界点与空间泡拓扑
+│   ├── physics.yaml               # 第 0 层物理约束、八阶参考标尺与空间泡拓扑
 │   └── elements_races.yaml        # [已定稿] 第1层五行、异种灵气、灵材、灵根与种族常数
 └── model/                         # Python 数值推演与一致性校验引擎
     ├── physics.py                 # 两层共用的提纯保留率

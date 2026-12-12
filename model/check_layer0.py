@@ -42,7 +42,28 @@ def coupled_energy(e_self, e_available, eta, kappa):
     return min(e_available, e_self * max(0, kappa / math.sqrt(1 - eta) - 1))
 
 
+def check_bulk_condensation() -> None:
+    """00b §2 的无量纲关系，仅适用固定激发数、零外压的均匀体相。"""
+    def binding(z):
+        return -z / 2 + z**2 / 3
+
+    def pressure(z):
+        return -(z**2) / 2 + 2 * z**3 / 3
+
+    z0 = 3 / 4
+    assert pressure(z0) == 0 and binding(z0) == -3 / 16
+    # 从每激发自由能的中心差分验证 p = z² d(binding)/dz。
+    dz = z0 / 1024
+    for z in (z0 / 2, z0, z0 * 2):
+        slope = (binding(z + dz) - binding(z - dz)) / (2 * dz)
+        assert math.isclose(pressure(z), z**2 * slope, abs_tol=1e-12)
+    assert pressure(z0 - dz) < 0 < pressure(z0 + dz)
+    assert binding(z0 - dz) > binding(z0) < binding(z0 + dz)
+    print(f"[条件推导] 固定激发数的均匀体相零压解 z={z0:g}，尚未确定有限液滴的成核密度。")
+
+
 def verify_and_report(data: dict) -> None:
+    check_bulk_condensation()
     tnt_kg_per_q = data["units"]["energy"]["tnt_kg_per_q"]
     pur = data["laws"]["purification"]
     assert pur["strict_positive_alpha_required"] is True, "定律二必须要求 alpha > 0"
@@ -67,7 +88,8 @@ def verify_and_report(data: dict) -> None:
     open_cav_min_lv = trans["open_cavity_min_level"]
     kappa_cav_ref = trans["open_cavity_typical_kappa_ref"]
     assert 0.0 < kappa_cav_ref <= 1.0, "开放共振腔常规耦合因子 kappa_cav 须满足 0 < kappa <= 1"
-    assert len(realms) == 8 and realms[open_cav_min_lv - 1]["id"] == "deity_transformation"
+    assert len(realms) == len({r["phase"] for r in realms}) == 8, "S1 参考结构缺失或重复"
+    assert realms[open_cav_min_lv - 1]["id"] == "deity_transformation"
     assert coupled_energy(0, 1, None, kappa_cav_ref) == 0
 
     print("=== 1. 境界相变刻度校验与推导表（借调倍率纯由纯度 eta -> Q_cav=1/sqrt(1-eta) 导出） ===")
@@ -316,6 +338,8 @@ def verify_and_report(data: dict) -> None:
 
     # 断言 0：引擎级原语四分 Schema、杂气组分向量守恒与定律零校验
     schema = data["units"]["primitives_schema"]
+    assert schema["inherited_fields"] == ["g", "chi"] and schema["additional_fields"] == ["Psi"]
+    assert data["laws"]["spirit_sense"]["consciousness_basis"] == "embodied_information_process"
     assert schema["role_separated"] is True, "原语表必须严格区分 State / Derived / Flux / Boundary"
     assert schema["effective_volume_decoupled_from_apparent"] is True, "有效约束容积 V 须与外观物理体积 V_app 解耦"
     assert len(schema["valid_spectrum_components"]) == 6 and len(schema["impurity_components"]) == 3, (
@@ -401,7 +425,7 @@ def verify_and_report(data: dict) -> None:
     assert can_enter_domain(sigma, sigma, mortal_max_rho, mortal_max_e, mortal_max_e, shield)
     assert not can_enter_domain(sigma, sigma, mortal_max_rho, 2 * mortal_max_e, mortal_max_e, shield)
 
-    print("\n[PASS] 第 0 层参数约束及数值算例通过。位面负载与因果积分仅检查接口声明。")
+    print("\n[PASS] 第 0 层参考标尺与体相算例通过。未求解八境相图，位面负载与因果积分仅检查接口声明。")
 
 
 if __name__ == "__main__":

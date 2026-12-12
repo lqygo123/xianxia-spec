@@ -10,6 +10,20 @@ from model.physics import purification_yield
 
 
 class CheckRegression(unittest.TestCase):
+    def test_field_and_reference_structure_contract(self):
+        for case in ("extra_field", "duplicate_phase", "independent_consciousness"):
+            with self.subTest(case=case), redirect_stdout(io.StringIO()):
+                data = check_layer0.load_physics()
+                if case == "extra_field":
+                    data["units"]["primitives_schema"]["additional_fields"].append("soul")
+                elif case == "duplicate_phase":
+                    realms = data["cultivation_realms"]
+                    realms[1]["phase"] = realms[0]["phase"]
+                else:
+                    data["laws"]["spirit_sense"]["consciousness_basis"] = "independent_field"
+                with self.assertRaises(AssertionError):
+                    check_layer0.verify_and_report(data)
+
     def test_layer0_constraints(self):
         for section, key, value in (
             ("tribulation", "karma_multiplier_c_k", -1),

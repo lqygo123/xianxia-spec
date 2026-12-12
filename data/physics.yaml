@@ -2,7 +2,7 @@
 # 所有推导脚本均从本文件读取参数，严禁在代码中硬编码魔法数字。
 
 meta:
-  version: "1.5.0"
+  version: "2.0.0"
   scope: "mortal_and_spirit_realms_up_to_mahayana"
   style: "low_magic_realistic"
 
@@ -13,6 +13,8 @@ units:
     si_kj_per_q: 10.0             # 1 Q = 10 kJ
     tnt_kg_per_q: 0.002390057     # 1 kg TNT = 4184 kJ = 418.4 Q
   primitives_schema:
+    inherited_fields: ["g", "chi"]
+    additional_fields: ["Psi"]
     # 引擎级四分 Schema：严格区分独立状态(State) / 导出观测量(Derived) / 过程流量(Flux) / 空间边界(Boundary)
     role_separated: true
     valid_spectrum_components: ["metal", "wood", "water", "fire", "earth", "origin"]
@@ -36,7 +38,7 @@ laws:
     ambient_baseline_purity: 0.50
 
   phase_barrier:
-    # 定律三：离散能级、能隙截断与多维协同相变律（统一能级跃迁主方程）
+    # 定律三：以下有效速率适用于可归约为单一主导势垒的路径
     # 主方程: Gamma = nu_n * Theta(rho - rho_c) * M(S, C) * exp(-E_barrier / E_drive), 等速串行退火 T = N/Gamma_step
     # 势垒形式: E_barrier = E_base * (1 + beta_n * (1 - eta)) * catalyst_factor
     # 宇宙公理仅锁定 beta_n > 0 与 0 < catalyst_factor <= 1；下列为常规人界工程参考范围
@@ -90,6 +92,7 @@ laws:
     loose_immortal_periodic_tribulation: true # 散仙无肉身缓冲，须承受周期性天劫
 
   spirit_sense:
+    consciousness_basis: "embodied_information_process"
     # 神识（二分：带宽 C_bw + 稳态 C_stab）与信息涡旋弱轮回模型
     reincarnation_mode: "weak_vortex_non_conserved"
     min_self_sustaining_realm: "nascent_soul"
@@ -171,7 +174,7 @@ spatial_domains:
     bg_purity_ref: 0.42
     baseline_time_rate_ratio: 1.0
 
-# 境界观测刻度（全书唯一能级枚举源头：以 level 1..8 的密度、参考容积 V 与纯度 eta 为锚点，储量 E = rho * V）
+# 八阶为宏观参考序列，未由场方程独立解出。储量 E = rho * V
 # 爆发功率上限由统一满功率泄放时间 tau_d = 30.0 s 自动导出: P_burst = E / tau_d
 realm_scaling:
   burst_discharge_time_s: 30.0
