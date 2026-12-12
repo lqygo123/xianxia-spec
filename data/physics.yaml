@@ -37,7 +37,7 @@ laws:
 
   phase_barrier:
     # 定律三：离散能级、能隙截断与多维协同相变律（统一能级跃迁主方程）
-    # 主方程: Gamma = nu_n * Theta(rho - rho_c) * M(S, C) * exp(-E_barrier / E_drive), T = 1/Gamma
+    # 主方程: Gamma = nu_n * Theta(rho - rho_c) * M(S, C) * exp(-E_barrier / E_drive), 等速串行退火 T = N/Gamma_step
     # 势垒形式: E_barrier = E_base * (1 + beta_n * (1 - eta)) * catalyst_factor
     # 宇宙公理仅锁定 beta_n > 0 与 0 < catalyst_factor <= 1；下列为常规人界工程参考范围
     unified_transition_master_equation: true
@@ -67,7 +67,7 @@ laws:
     spirit_max_single_core_energy_q: 10000000000000.0
 
   tribulation:
-    # 天劫公式: E_trib = k_trib * E_body * (1 + c_eta * (1 - eta_body)) * max(merit_floor, 1 + c_k * K)
+    # 天劫公式: E_trib = k_trib * E_c * (1 + c_eta * (1 - eta_body)) * max(merit_floor, 1 + c_k * K)；E_c 为上一境满储基准
     # 仅针对“活性逆熵奇点”（运行态意识闭环或自主聚灵结构），死物（灵石/普通丹药）不招劫
     requires_active_negentropic_agent: true
     impurity_multiplier_c_eta: 3.0
@@ -145,7 +145,7 @@ spatial_domains:
   - id: "sect_grotto"
     name: "宗门附庸洞天"
     source_mode: "parasitic_siphon"      # 锚定母位面灵脉虹吸补给
-    rigidity_q_per_cm3: 500000.0         # 可容纳元婴与化神前期，但仍弱于母位面主壁
+    rigidity_q_per_cm3: 500000.0         # 未屏蔽时最高容纳元婴，但仍弱于母位面主壁
     bg_spectrum: "orthodox_balanced"
     bg_purity_ref: 0.85
     baseline_time_rate_ratio: 1.0
@@ -171,7 +171,7 @@ spatial_domains:
     bg_purity_ref: 0.42
     baseline_time_rate_ratio: 1.0
 
-# 境界观测刻度（全书唯一能级枚举源头：以 level 1..8 的能量刻度 E、容积区间 V 与纯度 eta 为主锚点）
+# 境界观测刻度（全书唯一能级枚举源头：以 level 1..8 的密度、参考容积 V 与纯度 eta 为锚点，储量 E = rho * V）
 # 爆发功率上限由统一满功率泄放时间 tau_d = 30.0 s 自动导出: P_burst = E / tau_d
 realm_scaling:
   burst_discharge_time_s: 30.0

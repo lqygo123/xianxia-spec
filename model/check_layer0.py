@@ -8,6 +8,14 @@ import math
 from pathlib import Path
 import yaml
 
+if __package__:
+    from .physics import purification_yield
+else:
+    from physics import purification_yield
+
+if not __debug__:
+    raise RuntimeError("校验依赖 assert，请关闭 Python 优化模式")
+
 
 ROOT = Path(__file__).resolve().parent.parent
 PHYSICS_PATH = ROOT / "data" / "physics.yaml"
@@ -18,10 +26,20 @@ def load_physics() -> dict:
         return yaml.safe_load(f)
 
 
-def purification_yield(eta1: float, eta2: float, alpha: float) -> float:
-    """提纯产率: Y(eta1 -> eta2) = ((1 - eta2) / (1 - eta1)) ** alpha"""
-    assert 0.0 < eta1 <= eta2 < 1.0, f"Invalid purity range: {eta1} -> {eta2}"
-    return ((1.0 - eta2) / (1.0 - eta1)) ** alpha
+def can_enter_domain(rho_peak, sigma_core, rig_limit, core_energy, energy_cap, shield_ratio=1.0):
+    assert 0 < shield_ratio <= 1 and min(rho_peak, sigma_core, core_energy) >= 0
+    sigma_eff = sigma_core * shield_ratio
+    peak_eff = min(rho_peak, sigma_eff) if shield_ratio < 1 else rho_peak
+    return max(peak_eff, sigma_eff) <= rig_limit and core_energy <= energy_cap
+
+
+def coupled_energy(e_self, e_available, eta, kappa):
+    """开放腔在给定窗口内的借调上限，空储时无需读取纯度。"""
+    assert e_self >= 0 and e_available >= 0 and 0 < kappa <= 1
+    if not e_self:
+        return 0.0
+    assert 0 < eta < 1
+    return min(e_available, e_self * max(0, kappa / math.sqrt(1 - eta) - 1))
 
 
 def verify_and_report(data: dict) -> None:
@@ -49,6 +67,8 @@ def verify_and_report(data: dict) -> None:
     open_cav_min_lv = trans["open_cavity_min_level"]
     kappa_cav_ref = trans["open_cavity_typical_kappa_ref"]
     assert 0.0 < kappa_cav_ref <= 1.0, "开放共振腔常规耦合因子 kappa_cav 须满足 0 < kappa <= 1"
+    assert len(realms) == 8 and realms[open_cav_min_lv - 1]["id"] == "deity_transformation"
+    assert coupled_energy(0, 1, None, kappa_cav_ref) == 0
 
     print("=== 1. 境界相变刻度校验与推导表（借调倍率纯由纯度 eta -> Q_cav=1/sqrt(1-eta) 导出） ===")
     header = f"{'境界':<8} {'相态':<22} {'自有储量 E (Q)':<26} {'自有TNT':<12} {'导出借调(常规~极限)':<18} {'常规共振TNT':<12} {'跨阶倍率'}"
@@ -75,6 +95,7 @@ def verify_and_report(data: dict) -> None:
 
     for idx, r in enumerate(realms, 1):
         assert r["level"] == idx, f"能级枚举序号不连续: {r['name']} level={r['level']} != {idx}"
+        assert 0 < r["typical_purity"] < 1 and 0 < r["rho_min_q_per_cm3"] <= r["rho_max_q_per_cm3"]
         assert "env_coupling_amp_max" not in r, "严禁在境界表手填借调魔数，必须由纯度 eta 实时推导！"
         v_lo, v_hi = r["volume_range_cm3"]
         assert 0.0 < v_lo <= r["volume_cm3"] <= v_hi, f"有效容积参考值超出区间: {r['name']}"
@@ -93,6 +114,10 @@ def verify_and_report(data: dict) -> None:
         else:
             q_cav = 1.0 / math.sqrt(1.0 - r["typical_purity"])
             m_ref = max(1.0, kappa_cav_ref * q_cav)
+            for available in (0, e_max / 2, e_max * q_cav):
+                borrowed = coupled_energy(e_max, available, r["typical_purity"], kappa_cav_ref)
+                assert 0 <= borrowed <= available
+                assert math.isclose(1 + borrowed / e_max, min(1 + available / e_max, m_ref))
             assert q_cav > prev_q_cav, f"开放共振腔品质因数 Q_cav 未随纯度单调递增: {r['name']}"
             coup_str = f"{m_ref:.1f}x ~ {q_cav:.1f}x"
 
@@ -183,7 +208,8 @@ def verify_and_report(data: dict) -> None:
     c_k = trib["karma_multiplier_c_k"]
     merit_floor = trib["merit_discount_floor"]
     k_map = trib["base_k_by_transition"]
-    assert 0.5 <= merit_floor < 1.0, "功德天劫减免下限不合理（不可归零）"
+    assert 0 < merit_floor < 1 and 0 < c_eta < math.inf and 0 < c_k < math.inf
+    assert k_map["foundation"] == 0
 
     print("\n=== 3. 相变天劫能量推演（功德 K=-1 vs 清白 K=0 vs 业力 K=1） ===")
     print(f"{'破境节点':<12} {'基础系数':<10} {'功德下限(Q)':<15} {'清白渡劫(Q)':<15} {'业力K=1(Q)':<15} {'清白TNT当量'}")
@@ -205,6 +231,7 @@ def verify_and_report(data: dict) -> None:
         e_merit = base_with_imp * max(merit_floor, 1.0 + c_k * (-1.0))
         e_clean = base_with_imp * max(merit_floor, 1.0 + c_k * 0.0)
         e_karma = base_with_imp * max(merit_floor, 1.0 + c_k * 1.0)
+        assert 0 < e_merit < e_clean < e_karma < math.inf, f"天劫能量或因果方向错误: {label}"
         tnt_kg = e_clean * tnt_kg_per_q
         tnt_str = f"{tnt_kg / 1000:.2f} 吨" if tnt_kg >= 1000 else f"{tnt_kg:.2f} kg"
         print(f"{label:<12} {k_base:<10.2f} {e_merit:<15.0f} {e_clean:<15.0f} {e_karma:<15.0f} {tnt_str}")
@@ -213,6 +240,10 @@ def verify_and_report(data: dict) -> None:
     assert "luck" not in data["laws"], "本世界不设独立超自然气运概率场（防止维度失控与隐性开挂）"
 
     pb = data["laws"]["phase_barrier"]
+    assert pb["unified_transition_master_equation"] and pb["hard_bandgap_cutoff"] is True
+    assert 0 < pb["default_catalyst_factor"] <= 1
+    cat_lo, cat_hi = pb["pill_catalyst_range"]
+    assert 0 < cat_lo <= cat_hi <= 1
     assert pb["strict_positive_impurity_penalty"] is True, "定律三必须要求杂质惩罚 beta > 0"
     assert pb["competing_failure_branching_enabled"] is True, "定律三必须启用竞争失稳分支比，防止活物熬时间必成"
     assert pb["multi_step_annealing_deterministic_limit"] is True, (
@@ -225,8 +256,11 @@ def verify_and_report(data: dict) -> None:
 
     # Kramers 竞争分支比 (N=1) 与宏观多步累积退火 Erlang 极限 (N>>1) 验算
     def kramers_p_succ(g_succ: float, g_fail: float, dt: float) -> float:
+        assert min(g_succ, g_fail, dt) >= 0
         g_tot = g_succ + g_fail
-        return (g_succ / g_tot) * (1.0 - math.exp(-g_tot * dt))
+        return (g_succ / g_tot) * -math.expm1(-g_tot * dt) if g_tot else 0.0
+
+    assert kramers_p_succ(0, 0, 1) == kramers_p_succ(0, 1, 1) == 0
 
     p_live_inf = kramers_p_succ(0.3, 0.7, 10000.0)
     assert math.isclose(p_live_inf, 0.3, rel_tol=1e-9), "活物冲关成功上限必须严格锁死在分支比 Gamma_succ/(Gamma_succ+Gamma_fail)"
@@ -344,7 +378,7 @@ def verify_and_report(data: dict) -> None:
             max_safe = "无"
             for r in realms:
                 e_max_r = r["rho_max_q_per_cm3"] * r["volume_cm3"]
-                if r["focus_rho_max_q_per_cm3"] <= rig and e_max_r <= max_e_cap:
+                if can_enter_domain(r["rho_max_q_per_cm3"], r[topo["sigma_core_anchor"]], rig, e_max_r, max_e_cap):
                     max_safe = r["name"]
                 else:
                     break
@@ -355,25 +389,19 @@ def verify_and_report(data: dict) -> None:
     nascent = next(r for r in realms if r["id"] == "nascent_soul")
     sigma_core_ns = nascent[topo["sigma_core_anchor"]]  # 50,000 Q/cm^3
 
-    def can_enter_domain(rho_peak: float, sigma_core: float, rig_limit: float, shield_ratio: float = 1.0) -> bool:
-        sigma_eff = sigma_core * shield_ratio
-        peak_eff = min(rho_peak, sigma_eff) if shield_ratio < 1.0 else rho_peak
-        return max(peak_eff, sigma_eff) <= rig_limit
+    # 残破秘境未给出独立总能上限，此例只检验刚度。
+    for rho in (0, nascent["rho_min_q_per_cm3"], nascent["rho_max_q_per_cm3"]):
+        energy = rho * nascent["volume_cm3"]
+        assert not can_enter_domain(rho, sigma_core_ns, secret_rig, energy, math.inf)
+        assert can_enter_domain(rho, sigma_core_ns, secret_rig, energy, math.inf, shield_ratio=0.08)
 
-    assert can_enter_domain(nascent["rho_max_q_per_cm3"], sigma_core_ns, secret_rig) is False, (
-        "满储元婴必须被残破秘境拒入"
-    )
-    assert can_enter_domain(0.0, sigma_core_ns, secret_rig) is False, (
-        "空蓝元婴因固有空间应力 sigma_core 超限仍必须被残破秘境拒入"
-    )
-    assert can_enter_domain(nascent["rho_min_q_per_cm3"], sigma_core_ns, secret_rig) is False, (
-        "初期元婴（实时密度 2,000）因 sigma_core 超限必须被残破秘境拒入"
-    )
-    assert can_enter_domain(nascent["rho_max_q_per_cm3"], sigma_core_ns, secret_rig, shield_ratio=0.08) is True, (
-        "外部空间屏蔽器压低外露应力至 <= 5,000 后应允许元婴准入"
-    )
+    # 外露应力恰好达标时，屏蔽也不能豁免人界的单核总能上限。
+    sigma = realms[open_cav_min_lv][topo["sigma_core_anchor"]]
+    shield = mortal_max_rho / sigma
+    assert can_enter_domain(sigma, sigma, mortal_max_rho, mortal_max_e, mortal_max_e, shield)
+    assert not can_enter_domain(sigma, sigma, mortal_max_rho, 2 * mortal_max_e, mortal_max_e, shield)
 
-    print("\n[PASS] 第 0 层 v1.5 所有现实物理继承、连续性、阈值边界、热力学无套利、信息双约束、无量纲负载、个体准入与位面拓扑断言全部通过。")
+    print("\n[PASS] 第 0 层参数约束及数值算例通过。位面负载与因果积分仅检查接口声明。")
 
 
 if __name__ == "__main__":

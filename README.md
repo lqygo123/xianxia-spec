@@ -58,6 +58,8 @@ xianxia-spec/
 │   ├── physics.yaml               # [已定稿] 第0层底层物理常数、相变临界点与空间泡拓扑
 │   └── elements_races.yaml        # [已定稿] 第1层五行、异种灵气、灵材、灵根与种族常数
 └── model/                         # Python 数值推演与一致性校验引擎
+    ├── physics.py                 # 两层共用的提纯保留率
+    ├── test_checks.py             # 参数边界与反例回归测试
     ├── check_layer0.py            # [已通过] 第0层公理、相变刻度与位面拓扑验算脚本
     └── check_layer1.py            # [已通过] 第1层属性、本源时空、灵材与灵根验算脚本
 ```
@@ -71,4 +73,5 @@ xianxia-spec/
 ```bash
 python3 model/check_layer0.py
 python3 model/check_layer1.py
+python3 -m unittest model.test_checks
 ```

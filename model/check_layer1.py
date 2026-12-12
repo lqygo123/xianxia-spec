@@ -8,6 +8,14 @@ import math
 from pathlib import Path
 import yaml
 
+if __package__:
+    from .physics import purification_yield
+else:
+    from physics import purification_yield
+
+if not __debug__:
+    raise RuntimeError("校验依赖 assert，请关闭 Python 优化模式")
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -15,10 +23,6 @@ ROOT = Path(__file__).resolve().parent.parent
 def load_yaml(rel_path: str) -> dict:
     with open(ROOT / rel_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
-
-
-def purification_yield(eta1: float, eta2: float, alpha: float) -> float:
-    return ((1.0 - eta2) / (1.0 - eta1)) ** alpha
 
 
 def verify_and_report() -> None:
@@ -44,9 +48,11 @@ def verify_and_report() -> None:
         "五行转化效率违反硬不等式链 (0 < 逆克 < 相克 < 相生^2 < 相生 < 1)"
     )
     assert ecm["overcoming"] < ecm["reverse_gen"] < ecm["generating"], "逆向反哺效率层级不合法"
-    assert set(ecm["generating_cycle"]) == five_ids and set(ecm["overcoming_cycle"]) == five_ids, (
-        "相生/相克环必须覆盖全部五类物理通道"
-    )
+    assert five_ids == set(phys["units"]["primitives_schema"]["valid_spectrum_components"]) - {"origin"}
+    gen, over = ecm["generating_cycle"], ecm["overcoming_cycle"]
+    assert len(gen) == len(over) == len(five_ids) == 5 and set(gen) == set(over) == five_ids
+    # 顺向相克恰为两步相生，反向边随之唯一确定。
+    assert dict(zip(over, over[1:] + over[:1])) == dict(zip(gen, gen[2:] + gen[:2]))
     assert ecm["loss_sink"] == "thermal_heat_and_degraded_impure_qi", (
         "跨通道转化损耗必须有明确的热力学守恒去向"
     )
@@ -74,6 +80,7 @@ def verify_and_report() -> None:
     y_normal = purification_yield(env_eta, normal_eta, alpha_eng_min)
     y_origin_min = purification_yield(env_eta, origin_min, alpha_eng_min)
     y_origin_tgt = purification_yield(env_eta, origin_tgt, alpha_eng_min)
+    assert 0 < y_origin_tgt <= y_origin_min < y_normal < 1
 
     print(f"  常规筑基提纯至 {normal_eta:.2f}: 产率 {y_normal*100:.1f}%（基准消耗 1.00x）")
     print(f"  无相本源提纯至 {origin_min:.2f}: 提纯产率 {y_origin_min*100:.1f}%（含去偏置 kappa={k_debias:.2f} 总消耗 {y_normal/(y_origin_min*k_debias):.2f}x）")
@@ -84,6 +91,7 @@ def verify_and_report() -> None:
         "正统灵气基准纯度必须锚定第 0 层下品灵石基准纯度"
     )
     for key, eq in l1["exotic_qi"].items():
+        assert 0 < eq["baseline_purity"] < 1
         assert "karma_per_1000q" not in eq, "严禁按绝对能量线性叠加业力 K（会算爆高阶天劫）"
         trib_mult_raw = 1.0 + c_eta * (1.0 - eq["baseline_purity"])
         print(
@@ -133,9 +141,20 @@ def verify_and_report() -> None:
     srm = l1["spirit_root_model"]
     assert len(srm["hardware_dimensions"]) == 5, "生物硬件向量必须完整覆盖 5 个正交维度"
     p_coup = srm["channel_coupling_prob_p"]
+    assert 0 < p_coup < 1
+    assert {"human", "yao", "spirit"} <= set(l1["races"])
+    for race in l1["races"].values():
+        assert 0 < race["maturity_years"] < race["base_lifespan_years"]
+        for key in ("fertility_index", "body_capacity_mult", "sense_comprehension_mult", "innate_qi_affinity"):
+            assert 0 < race[key] < math.inf, (race["name"], key)
+    inheritance = l1["bloodline_inheritance"]
+    assert set(inheritance["heritable_traits"]).isdisjoint(inheritance["non_heritable_traits"])
+    assert 0 < inheritance["crossbreed_dilution_per_generation"] < 1
+    assert inheritance["awakening_requires_rho_or_catalyst"] is True
     norm = 1.0 - ((1.0 - p_coup) ** 5)
 
     roots = l1["spirit_roots"]
+    assert sorted(r["count"] for r in roots) == list(range(1, 6))
     shares = []
     base_body_purity = phys["cultivation_realms"][0]["typical_purity"]
     single_barrier = 1.0 + beta * (1.0 - base_body_purity)
@@ -143,7 +162,9 @@ def verify_and_report() -> None:
         k = r["count"]
         share = math.comb(5, k) * (p_coup ** k) * ((1.0 - p_coup) ** (5 - k)) / norm
         shares.append(share)
-        eff_purity = max(0.1, base_body_purity - r["intake_extra_impurity"])
+        # 仅对比同一基准进料的势垒，尚未指定混叠损耗的分流机制。
+        assert 0 < r["gain"] < math.inf and 0 <= r["intake_extra_impurity"] < base_body_purity
+        eff_purity = base_body_purity - r["intake_extra_impurity"]
         barrier_mult = (1.0 + beta * (1.0 - eff_purity)) / single_barrier
         print(
             f"  {r['name']:<14} | 二项推导占比={share*100:>5.2f}% "
@@ -157,6 +178,7 @@ def verify_and_report() -> None:
     eta_max = phys["laws"]["transduction"]["typical_engineering_eta_max"]
     im_cfg = l1["impedance_model"]
     base_mu = im_cfg["base_interface_mu"]
+    assert 0 < base_mu <= 1 and 0 < im_cfg["neutral_source_kappa"] <= 1
     owner_mu = im_cfg["owner_signature_mu"]
     stranger_mu = im_cfg["stranger_rejection_sig_mu"]
     assert 0.0 < stranger_mu < im_cfg["raw_bio_imprint_sig_mu"] < owner_mu <= 1.0, (
@@ -179,7 +201,8 @@ def verify_and_report() -> None:
         )
 
     prev_eta_w = 0.0
-    prev_alpha_eff = 999.0
+    prev_alpha_eff = math.inf
+    prev_cost = 0
     for art in l1["art_and_spell_tiers"]:
         ew = art["eta_work"]
         aeff = art["alpha_eff"]
@@ -191,8 +214,10 @@ def verify_and_report() -> None:
         )
         assert ew > prev_eta_w and aeff < prev_alpha_eff, f"功法优化梯度未单调演进: {art['name']}"
         prev_eta_w, prev_alpha_eff = ew, aeff
+        assert prev_cost < art["sense_cost_mult"] < math.inf
+        prev_cost = art["sense_cost_mult"]
         print(
-            f"  [算法] {art['name']:<14} | 做功={100*ew:>5.1f} Q | 废热={100*(1-ew):>5.1f} Q "
+            f"  [算法] {art['name']:<14} | 做功={100*ew:>5.1f} Q | 耗散={100*(1-ew):>5.1f} Q "
             f"| 实际提纯指数={aeff:.2f} | 算力需求={art['sense_cost_mult']:.1f}x"
         )
 
@@ -215,6 +240,8 @@ def verify_and_report() -> None:
     e0_warp = sw["e0_startup_q_per_kg"]
     k_warp = sw["k_space_q_per_kg_km_exp"]
     gamma_warp = sw["distance_exponent"]
+    assert sw["free_teleport_multiplier"] > 1 and sw["min_free_teleport_rho_q_per_cm3"] > 0
+    assert td["k_time_q_per_day_per_m3"] > 0
     assert e0_warp > 0.0 and k_warp > 0.0 and gamma_warp > 1.0, (
         "折跃必须具备正的起跳激活能 e0 与超线性距离项，以封死无限分段套利并导出最优中继步长"
     )
@@ -225,14 +252,12 @@ def verify_and_report() -> None:
         seg = dist_km / hops
         return hops * mass_kg * (e0_warp + k_warp * (seg ** gamma_warp))
 
-    # 断言无限短跳套利被彻底封死：拆成 10 段、100 段短跳能耗不降反升，且严格高于最优步长理论下界
-    e_1000_1hop = warp_energy(70.0, 1000.0, hops=1)
-    e_1000_2hops = warp_energy(70.0, 1000.0, hops=2)
-    e_1000_10hops = warp_energy(70.0, 1000.0, hops=10)
-    e_1000_floor = 70.0 * 1000.0 * min_q_per_kg_km
-    assert e_1000_10hops > e_1000_1hop > e_1000_2hops >= e_1000_floor - 1e-6, (
-        "折跃分段套利校验失败：短跳过多必须更贵，最优中继必须贴近且不低于理论下界！"
-    )
+    # 最佳跳数随标定改变。比较最优步长两侧的单位里程成本。
+    for d in (d_opt / 2, d_opt * 2):
+        assert warp_energy(1, d) / d > min_q_per_kg_km
+    e_1000_1hop, e_1000_2hops, e_1000_10hops = (warp_energy(70, 1000, h) for h in (1, 2, 10))
+    for energy in (e_1000_1hop, e_1000_2hops, e_1000_10hops):
+        assert energy >= 70 * 1000 * min_q_per_kg_km - 1e-6
     print(f"  [最优中继推导] d* = {d_opt:.1f} km | 单位里程能耗底线 = {min_q_per_kg_km:.2f} Q/(kg·km)")
 
     for dist_km in [100, 1000, 10000]:
@@ -243,7 +268,7 @@ def verify_and_report() -> None:
             f"| 徒手瞬移: {e_free:>11,.0f} Q"
         )
     print(
-        f"  [防短跳校验 1000km] 直达={e_1000_1hop:,.0f} Q | 2跳中继={e_1000_2hops:,.0f} Q | 10跳短碎={e_1000_10hops:,.0f} Q（更贵！）"
+        f"  [防短跳校验 1000km] 直达={e_1000_1hop:,.0f} Q | 2跳中继={e_1000_2hops:,.0f} Q | 10跳短碎={e_1000_10hops:,.0f} Q"
     )
 
     def time_dilation_power(tau: float, vol_m3: float) -> float:
@@ -272,22 +297,27 @@ def verify_and_report() -> None:
     std_art = next(a for a in l1["art_and_spell_tiers"] if a["id"] == "standard")
     eta2 = 0.85
 
-    for f_heat in [0.2, 0.5, 0.8]:
+    for f_heat in [0.0, 0.2, 0.5, 0.8, 1.0]:
         e_v1 = e_v0 * mu_case
         e_noise1 = e_v0 * (1.0 - mu_case)
         heat_intake = f_heat * e_noise1
         imp_added = (1.0 - f_heat) * e_noise1
         e_imp1 = e_imp0 + imp_added
         eta1 = e_v1 / (e_v1 + e_imp1)
-
+        assert 0 < e_v1 <= e_v0 and min(heat_intake, imp_added) >= 0
+        assert math.isclose(e_v1 + e_imp1 + heat_intake, e_raw_tot)
         y_pur = purification_yield(eta1, eta2, std_art["alpha_eff"])
+        assert 0 < y_pur < 1, "严格提纯必须损失部分有效灵能"
         e_v2 = e_v1 * y_pur
         e_imp2 = e_v2 * (1.0 - eta2) / eta2
+        assert 0 < e_v2 < e_v1 and 0 <= e_imp2 <= e_imp1
+        assert math.isclose(e_v2 / (e_v2 + e_imp2), eta2)
         pur_out_total = (e_v1 - e_v2) + (e_imp1 - e_imp2)
 
         eta_w_std = std_art["eta_work"]
         e_work = e_v2 * eta_w_std
         cast_loss = e_v2 * (1.0 - eta_w_std) + e_imp2
+        assert 0 < e_work < e_v2 and min(pur_out_total, cast_loss) >= 0
 
         total_accounted = heat_intake + pur_out_total + e_work + cast_loss
         assert math.isclose(total_accounted, e_raw_tot, rel_tol=1e-12), (
@@ -300,7 +330,7 @@ def verify_and_report() -> None:
                 f"-> 常规施法做功 {e_work:.1f} Q (耗散 {cast_loss:.1f} Q) | 合计={total_accounted:.1f} Q"
             )
 
-    print("\n[PASS] 第 1 层 v1.2 极简本质版所有物理通道、损耗守恒、热力学底线、灵材承载、生物硬件、时空红线与双池记账断言全部通过。")
+    print("\n[PASS] 第 1 层参数与算例通过。守恒算例覆盖阻抗吸纳、提纯和施法，折跃算例仅含起跳和距离项。")
 
 
 if __name__ == "__main__":

@@ -262,7 +262,7 @@ art_and_spell_tiers:
 
 spacetime_costs:
   spatial_warp:
-    # E_warp = m_eff * (e0 + k_space * d_km^gamma) + max(0, delta_U_pot + delta_E_k) + E_barrier
+    # 部分账单（Q）见第 1 层 §4；势能正增量与速度匹配项分别由 J 转 Q，变速反作用账待定。
     # m_eff 必须包含随身寄生空间泡(储物袋)内全部质量；落点仅允许等体积低压流体置换（禁穿固体/护罩）
     # 正的起跳激活能 e0 封死“无限短跳分段套利到 0 能耗”，并自然导出唯一最优中继步长 d*
     e0_startup_q_per_kg: 250.0     # 单次撕开/闭合空间接口的固定起跳激活能（校准基准 -> d* ~ 464 km）
@@ -272,7 +272,7 @@ spacetime_costs:
     min_free_teleport_rho_q_per_cm3: 10000.0  # 元婴后期/化神门槛
     includes_nested_pocket_mass: true
     disallows_solid_or_shield_telefrag: true
-    uses_vector_velocity_diff: true          # 按参考系速度矢量差 0.5*m*||v2-v1||^2 结算动量转向动能
+    uses_vector_velocity_diff: true          # 按参考系速度矢量差 0.5*m*||v2-v1||^2 计速度匹配项，不能替代实际动能差
   temporal_dilation:
     time_reversal_allowed: false
     absolute_time_freeze_reachable: false
